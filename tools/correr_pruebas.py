@@ -7,12 +7,16 @@ Uso (desde la carpeta principal del repo, con OSS CAD Suite en el PATH):
     python tools/correr_pruebas.py pid paso9        # solo esas
     python tools/correr_pruebas.py --sintesis       # ademas: yosys sintetiza el top del paso 9
     python tools/correr_pruebas.py --lista          # que pruebas hay
+Paso 10: si se pide la prueba regs o --sintesis, primero pipeline/generar_verilog.py genera el top
+de cada JSON de ejemplos/ en build/pruebas/top_<nombre>.v (linea "generador"). regs (sim/tb_regs.v)
+usa el de escalones.json con la huella que calculo el generador, y --sintesis tambien los sintetiza.
 Una prueba pasa si imprime su linea "... OK" y ninguna linea con "MAL" o "ERROR".
 Regla del repo: solo se sube a main lo que pasa aqui, y en el commit se dice que prueba se corrio.
 Las salidas (sim_*, *.vcd, logs) quedan en build/pruebas/ (no se suben: build/ esta en .gitignore).
 Las herramientas se llaman con rutas relativas a la carpeta del repo: asi funciona aunque la ruta
 tenga espacios (por ejemplo "Hochschule Esslingen"), que en Windows suele romper iverilog y yosys.
 """
+import json
 import shutil
 import subprocess
 import sys
@@ -26,6 +30,13 @@ TOP9 = ["rtl/top_template.v", "rtl/paso9/cadena_paso9.v", B + "uart_rx.v", B + "
         B + "uart_parser.v", B + "registros.v", B + "adc_ad7606.v", B + "dac_pmodda2.v",
         B + "spi_stream.v", B + "sigma_delta.v", B + "v_fpga_fpt2p16_2o_sdm.v",
         B + "filtro_media.v", B + "control_pid.v"]
+
+# Paso 10: un top generado por pipeline/generar_verilog.py (top_template + cadena) necesita los
+# bloques del top del paso 9 y todos los de la cadena. Los de ejemplos/*.json se generan en GEN.
+GEN = "build/pruebas/"
+BLOQUES_GEN = [f for f in TOP9 if f.startswith(B)] + [B + "sig_gen.v", B + "signalgenerator.v",
+                                                      B + "urandgenerator.v", B + "combinar.v",
+                                                      B + "signalcombiner.v"]
 
 # nombre: (archivos, texto que dice que paso)
 PRUEBAS = {
@@ -46,6 +57,7 @@ PRUEBAS = {
     "paso9":   (["sim/tb_paso9.v", "sim/modelo_ad7606.v", "sim/modelo_dac121s101.v",
                  "sim/modelo_motor_dc.v", *TOP9], "PASO9 OK"),
     "pwm":     (["sim/tb_pwm.v", "rtl/practica/pwm.v"], "PWM OK"),
+    "regs":    (["sim/tb_regs.v", GEN + "top_escalones.v", *BLOQUES_GEN], "TODO OK"),   # Paso 10
 }
 
 # lo que se sintetiza con --sintesis: el top del paso 9 entero y cada bloque de la cadena solo
@@ -77,6 +89,31 @@ def version(cmd):
         return (r.stdout or r.stderr).strip().splitlines()[0]
     except Exception:
         return "?"
+
+
+def generar_ejemplos(salida):
+    """Paso 10: genera con pipeline/generar_verilog.py el top de cada JSON de ejemplos/ en
+    build/pruebas/top_<nombre>.v. Devuelve (paso, detalle, {nombre: huella})."""
+    sys.dont_write_bytecode = True                              # sin __pycache__ en pipeline/
+    sys.path.insert(0, str(RAIZ / "pipeline"))
+    try:
+        import generar_verilog
+    except Exception as e:
+        return False, f"no se pudo cargar pipeline/generar_verilog.py: {e}", {}
+    jsons = sorted((RAIZ / "ejemplos").glob("*.json"))
+    if not jsons:
+        return False, "no hay archivos .json en ejemplos/", {}
+    huellas, errores = {}, []
+    for j in jsons:
+        try:
+            config = json.loads(j.read_text(encoding="utf-8-sig"))
+            (salida / f"top_{j.stem}.v").write_text(generar_verilog.generar(config), encoding="utf-8")
+            huellas[j.stem] = generar_verilog.huella(config)
+        except Exception as e:                                  # JSON mal escrito o mal armado
+            errores.append(f"{j.name}: {e}")
+    if errores:
+        return False, "\n".join(errores), huellas
+    return True, ", ".join(f"{n} 0x{h:04x}" for n, h in huellas.items()), huellas
 
 
 def correr(nombre, archivos, ok, salida):
@@ -142,16 +179,30 @@ def main():
     salida.mkdir(parents=True, exist_ok=True)
     print(f"iverilog: {version([herramienta('iverilog'), '-V'])}")
     fallaron = []
+    huellas = {}
+    if "regs" in elegidas or "--sintesis" in sys.argv:          # Paso 10: tops de los JSON de ejemplos/
+        print(f"- {'generador':8s} ...", end=" ", flush=True)
+        paso, detalle, huellas = generar_ejemplos(salida)
+        print(("OK  " if paso else "MAL\n    ") + detalle.replace("\n", "\n    "))
+        if not paso:
+            fallaron.append("generador")
     for n in elegidas:
         archivos, ok = PRUEBAS[n]
         print(f"- {n:8s} ...", end=" ", flush=True)
+        if n == "regs":                                          # usa el top de escalones.json
+            if "escalones" not in huellas:
+                print("MAL\n    no se genero build/pruebas/top_escalones.v (ver la linea generador)")
+                fallaron.append(n)
+                continue
+            archivos = ["-P", f"tb_regs.HUELLA={huellas['escalones']}", *archivos]
         paso, detalle, dt = correr(n, archivos, ok, salida)
         print(f"{'OK ' if paso else 'MAL'} ({dt:.0f} s)" + ("" if paso else "\n    " + detalle.replace("\n", "\n    ")))
         if not paso:
             fallaron.append(n)
     if "--sintesis" in sys.argv:
         print(f"yosys: {version([herramienta('yosys'), '-V'])}")
-        for nombre, top, archivos, previo in SINTESIS:
+        ejemplos = [(f"{n}.json", "top", [GEN + f"top_{n}.v", *BLOQUES_GEN], "") for n in huellas]
+        for nombre, top, archivos, previo in SINTESIS + ejemplos:
             print(f"- sintesis {nombre:15s} ...", end=" ", flush=True)
             paso, detalle = sintesis(salida, nombre, top, archivos, previo)
             print(("OK  " if paso else "MAL\n    ") + detalle.replace("\n", "\n    "))

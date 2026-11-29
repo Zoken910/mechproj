@@ -1,0 +1,18 @@
+{
+  "version": 3,
+  "bloques": [
+    {"id": "ref",  "tipo": "setpoint_reg"},
+    {"id": "vel",  "tipo": "adc_in", "canal": 0},
+    {"id": "filt", "tipo": "filtro_media", "params": {"log2n": 3}},
+    {"id": "ctrl", "tipo": "control_pid"},
+    {"id": "mot",  "tipo": "dac_out", "canal": 1},
+    {"id": "mon",  "tipo": "dac_out", "canal": 2}
+  ],
+  "conexiones": [
+    {"de": "ref",  "a": "ctrl.setpoint"},
+    {"de": "vel",  "a": "filt"},
+    {"de": "filt", "a": "ctrl.medida"},
+    {"de": "ctrl", "a": "mot"},
+    {"de": "filt", "a": "mon"}
+  ]
+}
