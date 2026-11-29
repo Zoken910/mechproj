@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Prueba del Paso 9 en la placa real (corre en la Pi, despues de cargar el top del paso 9:
 rtl/top_template.v + rtl/paso9/cadena_paso9.v, huella 0x0009).
+Paso 10: tambien sirve con un bitstream generado desde un JSON con la misma cadena de velocidad
+(python hacer_bit.py ejemplos/velocidad.json). Con --json revisa la huella de ese JSON:
+    python3 pi/prueba_pid.py [/dev/ttyUSB1] --json ejemplos/velocidad.json
+Si la FPGA no tiene cargado el diagrama esperado (ID o huella distintos), no enciende las salidas.
+En la laptop, con la CMOD por USB, el puerto es el COM que aparece al conectarla (por ejemplo COM5).
 
 Sin motor (lo primero): un cable de la salida DAC1 del PmodDA2 a la entrada V1 del AD7606
 (igual que prueba_dac.py --lazo). El "motor" es entonces el cable: lo que saca el PID vuelve
@@ -22,7 +27,64 @@ p.add_argument("--ki", type=int, default=2621, help="KI (0x0C), 65536 = 1.0 por 
 p.add_argument("--kd", type=int, default=0, help="KD (0x0D), 256 = 1.0 por ms")
 p.add_argument("--sp", type=int, nargs="+", default=[600, 712, 512], help="setpoints (512 = 0 V)")
 p.add_argument("--segundos", type=float, default=2.0, help="tiempo en cada setpoint (con --motor)")
+p.add_argument("--json", help="JSON del diagrama cargado (Paso 10): revisa su huella en vez de 0x0009")
 a = p.parse_args()
+
+
+def huella_del_json(ruta, con_motor):
+    """Paso 10: la huella del diagrama (la misma cuenta que hace la UI con pipeline/generar_verilog.py)
+    y que sea la cadena que supone esta prueba: setpoint_reg -> control_pid.setpoint, ADC canal 0
+    (directo o por filtro_media) -> control_pid.medida y control_pid -> salida 1."""
+    import json, sys
+    from pathlib import Path
+    raiz = Path(__file__).resolve().parent.parent
+    archivo = Path(ruta) if Path(ruta).is_file() else raiz / ruta      # vale desde pi/ o desde el repo
+    if not archivo.is_file():
+        raise SystemExit(f"ERROR: no existe {ruta}")
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(raiz / "pipeline"))
+    from generar_verilog import huella
+    try:
+        config = json.loads(archivo.read_text(encoding="utf-8-sig"))
+        bloques = {b["id"]: b for b in config["bloques"]}
+        llega = {}                                                     # (bloque, entrada) -> de donde viene
+        for c in config.get("conexiones", []):
+            destino, _, entrada = c["a"].partition(".")
+            llega[(destino, entrada or "x")] = c["de"]
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
+        raise SystemExit(f"ERROR: no puedo leer {archivo.name}: {e}")
+
+    def tipo(i):
+        return bloques.get(i, {}).get("tipo")
+
+    pid = next((i for i in bloques if tipo(i) == "control_pid"), None)
+    medida = llega.get((pid, "medida"))
+    for _ in bloques:                                                  # filtros entre el ADC y el PID
+        if tipo(medida) == "filtro_media":
+            medida = llega.get((medida, "x"))
+    salida1 = next((i for i in bloques if tipo(i) in ("dac_out", "sigma_delta_out")
+                    and str(bloques[i].get("canal")) == "1"), None)
+    if pid is None:
+        problema = "no tiene control_pid"
+    elif tipo(llega.get((pid, "setpoint"))) != "setpoint_reg":
+        problema = "el setpoint del PID no viene de setpoint_reg (registro 0x04)"
+    elif tipo(medida) != "adc_in" or str(bloques[medida].get("canal")) != "0":
+        problema = "la medida del PID no viene del canal 0 del ADC (directo o por filtro_media)"
+    elif salida1 is None or llega.get((salida1, "x")) != pid:
+        problema = "la salida 1 no viene del PID"
+    elif not con_motor and tipo(salida1) != "dac_out":
+        problema = "sin motor se prueba con un cable desde el PmodDA2, asi que la salida 1 tiene que ser dac_out"
+    elif not con_motor and str(bloques[pid].get("params", {}).get("y_min", 0)) != "0":
+        problema = "la prueba sin motor es para y_min = 0 (con 512 el setpoint 600 queda fuera de alcance)"
+    else:
+        return huella(config), archivo.name
+    raise SystemExit(f"ERROR: {archivo.name} no es la cadena de velocidad que prueba este script: {problema}")
+
+
+huella_esperada = 0x0009                            # top del paso 9 (rtl/paso9/cadena_paso9.v)
+if a.json:
+    huella_esperada, nombre = huella_del_json(a.json, a.motor)
+    print(f"Diagrama {nombre}: huella esperada 0x{huella_esperada:04X}")
 
 s = serial.Serial(a.puerto, 115200, timeout=0.2)
 s.reset_input_buffer()
@@ -55,7 +117,10 @@ def comprobar(nombre, addr, esperado):
     print(f"{nombre:9s} R 0x{addr:02X} = 0x{v:04X}  (esperado 0x{esperado:04X}) {'ok' if ok else 'MAL'}")
 
 comprobar("ID", 0x00, 0xA7A7)
-comprobar("BUILD", 0x1B, 0x0009)                    # top del paso 9
+comprobar("BUILD", 0x1B, huella_esperada)           # 0x0009 = top del paso 9, o la del --json
+if errores:                                         # otro diagrama cargado: no encender nada
+    raise SystemExit("La FPGA no tiene cargado el diagrama esperado (ID o huella distintos): "
+                     "no enciendo las salidas. Carga el bitstream correcto o revisa --json.")
 comprobar("KI", 0x0C, 0)                            # arranca en 0 = controlador P
 comprobar("KD", 0x0D, 0)
 
