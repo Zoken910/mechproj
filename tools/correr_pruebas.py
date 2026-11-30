@@ -10,6 +10,8 @@ Uso (desde la carpeta principal del repo, con OSS CAD Suite en el PATH):
 Paso 10: si se pide la prueba regs o --sintesis, primero pipeline/generar_verilog.py genera el top
 de cada JSON de ejemplos/ en build/pruebas/top_<nombre>.v (linea "generador"). regs (sim/tb_regs.v)
 usa el de escalones.json con la huella que calculo el generador, y --sintesis tambien los sintetiza.
+Paso 11: --sintesis tambien sintetiza el Verilog del diagrama de Icestudio (tools/generar_icestudio.py,
+"sintesis icestudio"): tiene que dar lo mismo que velocidad.json; si no, el dibujo no es el circuito.
 Una prueba pasa si imprime su linea "... OK" y ninguna linea con "MAL" o "ERROR".
 Regla del repo: solo se sube a main lo que pasa aqui, y en el commit se dice que prueba se corrio.
 Las salidas (sim_*, *.vcd, logs) quedan en build/pruebas/ (no se suben: build/ esta en .gitignore).
@@ -116,6 +118,21 @@ def generar_ejemplos(salida):
     return True, ", ".join(f"{n} 0x{h:04x}" for n, h in huellas.items()), huellas
 
 
+def icestudio_verilog(salida):
+    """Paso 11: escribe el Verilog del diagrama de Icestudio (tools/generar_icestudio.py) para
+    sintetizarlo con los demas; tiene que dar lo mismo que velocidad.json. [] si no se pudo armar."""
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(RAIZ / "tools"))
+    try:
+        import generar_icestudio
+        _, sistema = generar_icestudio.construir()
+        (salida / "icestudio_sistema.v").write_text(generar_icestudio.a_verilog(sistema), encoding="utf-8")
+    except (Exception, SystemExit) as e:
+        print(f"- icestudio ... MAL\n    {e}")
+        return []
+    return [("icestudio", "ice_sistema", [GEN + "icestudio_sistema.v"], "")]
+
+
 def correr(nombre, archivos, ok, salida):
     opciones = [f for f in archivos if f.startswith("-") or "=" in f]       # por ejemplo -P tb.X=3
     archivos = [f for f in archivos if f not in opciones]
@@ -202,7 +219,10 @@ def main():
     if "--sintesis" in sys.argv:
         print(f"yosys: {version([herramienta('yosys'), '-V'])}")
         ejemplos = [(f"{n}.json", "top", [GEN + f"top_{n}.v", *BLOQUES_GEN], "") for n in huellas]
-        for nombre, top, archivos, previo in SINTESIS + ejemplos:
+        icestudio = icestudio_verilog(salida)                    # Paso 11: el diagrama de Icestudio
+        if not icestudio:
+            fallaron.append("icestudio")
+        for nombre, top, archivos, previo in SINTESIS + ejemplos + icestudio:
             print(f"- sintesis {nombre:15s} ...", end=" ", flush=True)
             paso, detalle = sintesis(salida, nombre, top, archivos, previo)
             print(("OK  " if paso else "MAL\n    ") + detalle.replace("\n", "\n    "))

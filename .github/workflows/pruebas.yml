@@ -1,5 +1,6 @@
 # Pruebas automaticas (Paso 11.2): en cada push y pull request corre todos los testbenches de sim/
-# y sintetiza el top del paso 9 y los bloques de la cadena con la version mas nueva de OSS CAD Suite.
+# y sintetiza el top del paso 9, los bloques de la cadena, los tops de ejemplos/*.json y el diagrama de
+# Icestudio (tools/generar_icestudio.py) con la version mas nueva de OSS CAD Suite.
 # Si algo se rompe, GitHub lo marca en rojo antes de que llegue a la Pi de Levi.
 # Lo mismo en la computadora: python tools/correr_pruebas.py --sintesis
 name: pruebas
