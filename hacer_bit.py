@@ -10,12 +10,15 @@ Uso (desde la carpeta principal del repo):
     python hacer_bit.py paso5      # UART + registros
     python hacer_bit.py paso7      # UART + registros + ADC + DAC
     python hacer_bit.py paso9      # top final + cadena de velocidad con el PID (huella 0x0009)
+    python hacer_bit.py ejemplos/velocidad.json   # Paso 10: top generado desde un JSON de la UI
 Despues:
     git add bits/<nombre>.bit && git commit -m "bit de <nombre>" && git push
 En la Pi (Levi):
     git pull && openFPGALoader -b cmoda7_35t bits/<nombre>.bit
 """
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -38,6 +41,11 @@ PRUEBAS = {
                                   "rtl/blocks/v_fpga_fpt2p16_2o_sdm.v",
                                   "rtl/blocks/filtro_media.v", "rtl/blocks/control_pid.v"]),
 }
+# Paso 10: un top generado desde un JSON (rtl/top_template.v + cadena) necesita los bloques del top
+# del paso 9 y todos los de la cadena; los que el diagrama no usa los quita yosys
+BLOQUES_JSON = [f for f in PRUEBAS["paso9"][1] if f.startswith("rtl/blocks/")] + [
+    "rtl/blocks/sig_gen.v", "rtl/blocks/signalgenerator.v", "rtl/blocks/urandgenerator.v",
+    "rtl/blocks/combinar.v", "rtl/blocks/signalcombiner.v"]
 APIO_INI = """[env:default]
 board = cmod-a7-35t
 top-module = top
@@ -64,11 +72,41 @@ def comando_apio():
         error("no encuentro apio. Instalalo con: pip install apio")
 
 
+def desde_json(ruta):
+    """Paso 10: genera el top desde un JSON de la UI con pipeline/generar_verilog.py.
+    Devuelve (nombre del .bit, Verilog, huella, ruta del JSON desde la carpeta del repo)."""
+    archivo = Path(ruta)
+    if not archivo.is_file():
+        error(f"no existe {ruta}")
+    sys.dont_write_bytecode = True                   # sin __pycache__ en pipeline/
+    sys.path.insert(0, str(RAIZ / "pipeline"))
+    import generar_verilog
+    try:
+        config = json.loads(archivo.read_text(encoding="utf-8-sig"))
+        verilog = generar_verilog.generar(config)
+    except ValueError as e:                          # JSON mal escrito o diagrama con un error
+        error(f"{archivo.name}: {e}")
+    nombre = re.sub(r"[^A-Za-z0-9_-]", "_", archivo.stem)
+    if nombre in PRUEBAS:                            # que no pise bits/paso9.bit y los otros
+        nombre = "json_" + nombre
+    try:
+        mostrar = archivo.resolve().relative_to(RAIZ).as_posix()
+    except ValueError:                               # JSON fuera de la carpeta del repo
+        mostrar = archivo.name
+    return nombre, verilog, generar_verilog.huella(config), mostrar
+
+
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in PRUEBAS:
-        error(f"uso: python hacer_bit.py {' | '.join(PRUEBAS)}")
-    nombre = sys.argv[1]
-    xdc, fuentes = PRUEBAS[nombre]
+    if len(sys.argv) != 2 or (sys.argv[1] not in PRUEBAS and not sys.argv[1].lower().endswith(".json")):
+        error(f"uso: python hacer_bit.py {' | '.join(PRUEBAS)} | <diagrama>.json")
+    generado = huella = ruta_json = None
+    if sys.argv[1] in PRUEBAS:
+        nombre = sys.argv[1]
+        xdc, fuentes = PRUEBAS[nombre]
+    else:                                            # Paso 10: un diagrama de la UI
+        nombre, generado, huella, ruta_json = desde_json(sys.argv[1])
+        xdc, fuentes = "rtl/cmod_a7.xdc", BLOQUES_JSON
+        print(f"{ruta_json}: top generado, huella 0x{huella:04x}")
     for f in [xdc, *fuentes]:
         if not (RAIZ / f).is_file():
             error(f"no existe {f} (git pull hecho?)")
@@ -79,9 +117,12 @@ def main():
     proyecto.mkdir(parents=True)
     for f in fuentes:
         shutil.copy(RAIZ / f, proyecto / Path(f).name)
+    if generado is not None:                     # el top que salio del JSON
+        (proyecto / "top_generado.v").write_text(generado, encoding="utf-8")
     shutil.copy(RAIZ / xdc, proyecto / "pines.xdc")
     (proyecto / "apio.ini").write_text(APIO_INI)
-    print(f"Proyecto apio en {proyecto.relative_to(RAIZ)}: {', '.join(Path(f).name for f in fuentes)} + {xdc}")
+    nombres = (["top_generado.v"] if generado is not None else []) + [Path(f).name for f in fuentes]
+    print(f"Proyecto apio en {proyecto.relative_to(RAIZ)}: {', '.join(nombres)} + {xdc}")
 
     print("Compilando con apio (la primera vez descarga la toolchain y tarda unos minutos)...")
     # YOSYS_MAX_THREADS=1: el yosys de apio en Windows se cae (std::system_error Invalid argument)
@@ -100,6 +141,9 @@ def main():
     print(f"\nLISTO: bits/{nombre}.bit ({destino.stat().st_size // 1024} KB)")
     print(f"Subirlo:   git add bits/{nombre}.bit && git commit -m \"bit de {nombre}\" && git push")
     print(f"En la Pi:  git pull && openFPGALoader -b cmoda7_35t bits/{nombre}.bit")
+    if huella is not None:
+        print(f"Huella:    con este bitstream el registro 0x1B debe dar 0x{huella:04x}")
+        print(f"Probarlo:  python3 pi/prueba_pid.py --json {ruta_json}   (si es la cadena de velocidad)")
 
 
 if __name__ == "__main__":

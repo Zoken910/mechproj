@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "bloques": [
+    {"id": "gen",  "tipo": "generador"},
+    {"id": "vel",  "tipo": "adc_in", "canal": 0},
+    {"id": "filt", "tipo": "filtro_media", "params": {"log2n": 3}},
+    {"id": "ctrl", "tipo": "control_pid"},
+    {"id": "err",  "tipo": "combinar", "params": {"op": "resta"}},
+    {"id": "mot",  "tipo": "dac_out", "canal": 1},
+    {"id": "mon",  "tipo": "sigma_delta_out", "canal": 2}
+  ],
+  "conexiones": [
+    {"de": "gen",  "a": "ctrl.setpoint"},
+    {"de": "vel",  "a": "filt"},
+    {"de": "filt", "a": "ctrl.medida"},
+    {"de": "ctrl", "a": "mot"},
+    {"de": "gen",  "a": "err.a"},
+    {"de": "filt", "a": "err.b"},
+    {"de": "err",  "a": "mon"}
+  ]
+}
