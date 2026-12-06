@@ -1,0 +1,95 @@
+{
+  "version": 3,
+  "bloques": [
+    {
+      "id": "gen",
+      "tipo": "generador"
+    },
+    {
+      "id": "ref",
+      "tipo": "setpoint_reg"
+    },
+    {
+      "id": "vel",
+      "tipo": "adc_in",
+      "canal": 0
+    },
+    {
+      "id": "pi0",
+      "tipo": "spi_in",
+      "canal": 0
+    },
+    {
+      "id": "filt",
+      "tipo": "filtro_media",
+      "params": {
+        "log2n": 4
+      }
+    },
+    {
+      "id": "mix",
+      "tipo": "combinar",
+      "params": {
+        "op": "suma"
+      }
+    },
+    {
+      "id": "ctrl",
+      "tipo": "control_pid",
+      "params": {
+        "y_min": 512
+      }
+    },
+    {
+      "id": "mio",
+      "tipo": "verilog_usuario",
+      "params": {
+        "codigo": "    // gain: y = 512 + (a - 512) * p1 / 256, saturated\n    wire signed [10:0] as = $signed({1'b0, a}) - 11'sd512;\n    wire signed [27:0] g  = as * $signed({1'b0, p1});\n    wire signed [27:0] v  = (g >>> 8) + 28'sd512;\n    assign y = (v < 0) ? 10'd0 : (v > 1023) ? 10'd1023 : v[9:0];\n"
+      }
+    },
+    {
+      "id": "mot",
+      "tipo": "dac_out",
+      "canal": 1
+    },
+    {
+      "id": "mon",
+      "tipo": "sigma_delta_out",
+      "canal": 2
+    }
+  ],
+  "conexiones": [
+    {
+      "de": "gen",
+      "a": "mix.a"
+    },
+    {
+      "de": "ref",
+      "a": "mix.b"
+    },
+    {
+      "de": "mix",
+      "a": "ctrl.setpoint"
+    },
+    {
+      "de": "vel",
+      "a": "filt.x"
+    },
+    {
+      "de": "filt",
+      "a": "ctrl.medida"
+    },
+    {
+      "de": "ctrl",
+      "a": "mot.x"
+    },
+    {
+      "de": "pi0",
+      "a": "mio.a"
+    },
+    {
+      "de": "mio",
+      "a": "mon.x"
+    }
+  ]
+}

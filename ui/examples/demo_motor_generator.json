@@ -1,0 +1,259 @@
+{
+  "schema_version": "1.3",
+  "project": {
+    "name": "Motor Speed Control Demo (generator setpoint)",
+    "created": "2026-11-10T10:00:00",
+    "description": "Generator as setpoint, filtered speed as measurement, PID to the motor (output 1), error on output 2"
+  },
+  "target": {
+    "board": "cmod_a7_35t",
+    "clock_hz": 12000000,
+    "data_width": 16
+  },
+  "io": {
+    "inputs": [
+      {
+        "id": "adc_ch0",
+        "channel": 0,
+        "kind": "sma_adc",
+        "range_v": 10.0,
+        "label": "free"
+      },
+      {
+        "id": "adc_ch1",
+        "channel": 1,
+        "kind": "sma_adc",
+        "range_v": 10.0,
+        "label": "free"
+      },
+      {
+        "id": "adc_ch2",
+        "channel": 2,
+        "kind": "sma_adc",
+        "range_v": 10.0,
+        "label": "free"
+      },
+      {
+        "id": "adc_ch3",
+        "channel": 3,
+        "kind": "sma_adc",
+        "range_v": 10.0,
+        "label": "free"
+      },
+      {
+        "id": "adc_ch4",
+        "channel": 4,
+        "kind": "sma_adc",
+        "range_v": 10.0,
+        "label": "free"
+      },
+      {
+        "id": "adc_ch5",
+        "channel": 5,
+        "kind": "sma_adc",
+        "range_v": 10.0,
+        "label": "free"
+      },
+      {
+        "id": "adc_ch6",
+        "channel": 6,
+        "kind": "sma_adc",
+        "range_v": 10.0,
+        "label": "free"
+      },
+      {
+        "id": "adc_ch7",
+        "channel": 7,
+        "kind": "sma_adc",
+        "range_v": 10.0,
+        "label": "free"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "out1",
+        "channel": 1,
+        "kind": "sma_dac_or_sd",
+        "label": "Output 1 (to the plant)"
+      },
+      {
+        "id": "out2",
+        "channel": 2,
+        "kind": "sma_dac_or_sd",
+        "label": "Output 2 (free / monitor)"
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "id": "gen1",
+      "type": "generador",
+      "label": "Signal Generator",
+      "params": {
+        "forma": "sine",
+        "freq_hz": 10.0,
+        "amp": 256,
+        "offset": 512
+      },
+      "position": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "adc1",
+      "type": "adc_in",
+      "label": "ADC Input",
+      "params": {
+        "canal": 0
+      },
+      "position": {
+        "x": 0,
+        "y": 200
+      }
+    },
+    {
+      "id": "lp1",
+      "type": "filtro_media",
+      "label": "Low-Pass",
+      "params": {
+        "log2n": 3
+      },
+      "position": {
+        "x": 230,
+        "y": 200
+      }
+    },
+    {
+      "id": "pid1",
+      "type": "control_pid",
+      "label": "P Controller",
+      "params": {
+        "kp": 2.0,
+        "ki": 0.05,
+        "kd": 0.0,
+        "y_min": 0
+      },
+      "position": {
+        "x": 460,
+        "y": 60
+      }
+    },
+    {
+      "id": "err1",
+      "type": "combinar",
+      "label": "Combine",
+      "params": {
+        "op": "resta"
+      },
+      "position": {
+        "x": 460,
+        "y": 260
+      }
+    },
+    {
+      "id": "dac1",
+      "type": "dac_out",
+      "label": "DAC Output",
+      "params": {
+        "canal": 1
+      },
+      "position": {
+        "x": 690,
+        "y": 60
+      }
+    },
+    {
+      "id": "sd2",
+      "type": "sigma_delta_out",
+      "label": "Sigma-Delta Output",
+      "params": {
+        "canal": 2
+      },
+      "position": {
+        "x": 690,
+        "y": 260
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "e0_gen1_pid1",
+      "from": {
+        "block": "gen1",
+        "port": "out"
+      },
+      "to": {
+        "block": "pid1",
+        "port": "setpoint"
+      }
+    },
+    {
+      "id": "e1_adc1_lp1",
+      "from": {
+        "block": "adc1",
+        "port": "out"
+      },
+      "to": {
+        "block": "lp1",
+        "port": "x"
+      }
+    },
+    {
+      "id": "e2_lp1_pid1",
+      "from": {
+        "block": "lp1",
+        "port": "out"
+      },
+      "to": {
+        "block": "pid1",
+        "port": "medida"
+      }
+    },
+    {
+      "id": "e3_pid1_dac1",
+      "from": {
+        "block": "pid1",
+        "port": "out"
+      },
+      "to": {
+        "block": "dac1",
+        "port": "x"
+      }
+    },
+    {
+      "id": "e4_gen1_err1",
+      "from": {
+        "block": "gen1",
+        "port": "out"
+      },
+      "to": {
+        "block": "err1",
+        "port": "a"
+      }
+    },
+    {
+      "id": "e5_lp1_err1",
+      "from": {
+        "block": "lp1",
+        "port": "out"
+      },
+      "to": {
+        "block": "err1",
+        "port": "b"
+      }
+    },
+    {
+      "id": "e6_err1_sd2",
+      "from": {
+        "block": "err1",
+        "port": "out"
+      },
+      "to": {
+        "block": "sd2",
+        "port": "x"
+      }
+    }
+  ],
+  "runtime_params": []
+}

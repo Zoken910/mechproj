@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.3",
+  "project": {
+    "name": "Motor Speed Demo",
+    "created": "2026-11-29T23:02:12",
+    "description": "Paso 9 demo: setpoint -> PID, ADC 0 -> filtro_media -> PID medida, PID -> output 1, filtro -> output 2"
+  },
+  "target": {
+    "board": "cmod_a7_35t",
+    "clock_hz": 12000000
+  },
+  "io": {
+    "inputs": [
+      {
+        "id": "adc_ch0",
+        "channel": 0,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch1",
+        "channel": 1,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch2",
+        "channel": 2,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch3",
+        "channel": 3,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch4",
+        "channel": 4,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch5",
+        "channel": 5,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch6",
+        "channel": 6,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch7",
+        "channel": 7,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      }
+    ],
+    "outputs": [
+      {
+        "id": "out1",
+        "channel": 1,
+        "kind": "sma_dac_or_sd"
+      },
+      {
+        "id": "out2",
+        "channel": 2,
+        "kind": "sma_dac_or_sd"
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "id": "ref",
+      "type": "setpoint_reg",
+      "label": "setpoint_reg",
+      "params": {
+        "value": 600
+      },
+      "position": {
+        "x": 40,
+        "y": 40
+      }
+    },
+    {
+      "id": "vel",
+      "type": "adc_in",
+      "label": "adc_in",
+      "params": {
+        "canal": 0
+      },
+      "position": {
+        "x": 40,
+        "y": 200
+      }
+    },
+    {
+      "id": "filt",
+      "type": "filtro_media",
+      "label": "filtro_media",
+      "params": {
+        "log2n": 3
+      },
+      "position": {
+        "x": 240,
+        "y": 200
+      }
+    },
+    {
+      "id": "ctrl",
+      "type": "control_pid",
+      "label": "control_pid",
+      "params": {
+        "kp": 2.0,
+        "ki": 40.0,
+        "kd": 0.0,
+        "y_min": 0
+      },
+      "position": {
+        "x": 460,
+        "y": 100
+      }
+    },
+    {
+      "id": "mot",
+      "type": "dac_out",
+      "label": "dac_out",
+      "params": {
+        "canal": 1
+      },
+      "position": {
+        "x": 680,
+        "y": 100
+      }
+    },
+    {
+      "id": "mon",
+      "type": "dac_out",
+      "label": "dac_out",
+      "params": {
+        "canal": 2
+      },
+      "position": {
+        "x": 680,
+        "y": 260
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "e1",
+      "from": {
+        "block": "ref",
+        "port": "out"
+      },
+      "to": {
+        "block": "ctrl",
+        "port": "setpoint"
+      }
+    },
+    {
+      "id": "e2",
+      "from": {
+        "block": "vel",
+        "port": "out"
+      },
+      "to": {
+        "block": "filt",
+        "port": "x"
+      }
+    },
+    {
+      "id": "e3",
+      "from": {
+        "block": "filt",
+        "port": "out"
+      },
+      "to": {
+        "block": "ctrl",
+        "port": "medida"
+      }
+    },
+    {
+      "id": "e4",
+      "from": {
+        "block": "ctrl",
+        "port": "out"
+      },
+      "to": {
+        "block": "mot",
+        "port": "x"
+      }
+    },
+    {
+      "id": "e5",
+      "from": {
+        "block": "filt",
+        "port": "out"
+      },
+      "to": {
+        "block": "mon",
+        "port": "x"
+      }
+    }
+  ]
+}

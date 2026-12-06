@@ -1,0 +1,296 @@
+{
+  "schema_version": "1.3",
+  "project": {
+    "name": "All Blocks",
+    "created": "2026-11-29T23:03:19",
+    "description": "Every block of the palette once"
+  },
+  "target": {
+    "board": "cmod_a7_35t",
+    "clock_hz": 12000000
+  },
+  "io": {
+    "inputs": [
+      {
+        "id": "adc_ch0",
+        "channel": 0,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch1",
+        "channel": 1,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch2",
+        "channel": 2,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch3",
+        "channel": 3,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch4",
+        "channel": 4,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch5",
+        "channel": 5,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch6",
+        "channel": 6,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch7",
+        "channel": 7,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      }
+    ],
+    "outputs": [
+      {
+        "id": "out1",
+        "channel": 1,
+        "kind": "sma_dac_or_sd"
+      },
+      {
+        "id": "out2",
+        "channel": 2,
+        "kind": "sma_dac_or_sd"
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "id": "gen",
+      "type": "generador",
+      "label": "generador",
+      "params": {
+        "forma": "noise",
+        "freq_hz": 10.0,
+        "amp": 256,
+        "offset": 512
+      },
+      "position": {
+        "x": 40,
+        "y": 40
+      }
+    },
+    {
+      "id": "ref",
+      "type": "setpoint_reg",
+      "label": "setpoint_reg",
+      "params": {
+        "value": 512
+      },
+      "position": {
+        "x": 40,
+        "y": 160
+      }
+    },
+    {
+      "id": "vel",
+      "type": "adc_in",
+      "label": "adc_in",
+      "params": {
+        "canal": 0
+      },
+      "position": {
+        "x": 40,
+        "y": 280
+      }
+    },
+    {
+      "id": "pi0",
+      "type": "spi_in",
+      "label": "spi_in",
+      "params": {
+        "canal": 0
+      },
+      "position": {
+        "x": 40,
+        "y": 400
+      }
+    },
+    {
+      "id": "filt",
+      "type": "filtro_media",
+      "label": "filtro_media",
+      "params": {
+        "log2n": 4
+      },
+      "position": {
+        "x": 240,
+        "y": 280
+      }
+    },
+    {
+      "id": "mix",
+      "type": "combinar",
+      "label": "combinar",
+      "params": {
+        "op": "suma"
+      },
+      "position": {
+        "x": 240,
+        "y": 60
+      }
+    },
+    {
+      "id": "ctrl",
+      "type": "control_pid",
+      "label": "control_pid",
+      "params": {
+        "kp": 2.0,
+        "ki": 40.0,
+        "kd": 0.002,
+        "y_min": 512
+      },
+      "position": {
+        "x": 460,
+        "y": 200
+      }
+    },
+    {
+      "id": "mio",
+      "type": "verilog_usuario",
+      "label": "verilog_usuario",
+      "params": {
+        "codigo": "    // gain: y = 512 + (a - 512) * p1 / 256, saturated\n    wire signed [10:0] as = $signed({1'b0, a}) - 11'sd512;\n    wire signed [27:0] g  = as * $signed({1'b0, p1});\n    wire signed [27:0] v  = (g >>> 8) + 28'sd512;\n    assign y = (v < 0) ? 10'd0 : (v > 1023) ? 10'd1023 : v[9:0];\n",
+        "p1": 256,
+        "p2": 0
+      },
+      "position": {
+        "x": 460,
+        "y": 380
+      }
+    },
+    {
+      "id": "mot",
+      "type": "dac_out",
+      "label": "dac_out",
+      "params": {
+        "canal": 1
+      },
+      "position": {
+        "x": 680,
+        "y": 200
+      }
+    },
+    {
+      "id": "mon",
+      "type": "sigma_delta_out",
+      "label": "sigma_delta_out",
+      "params": {
+        "canal": 2
+      },
+      "position": {
+        "x": 680,
+        "y": 380
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "e1",
+      "from": {
+        "block": "gen",
+        "port": "out"
+      },
+      "to": {
+        "block": "mix",
+        "port": "a"
+      }
+    },
+    {
+      "id": "e2",
+      "from": {
+        "block": "ref",
+        "port": "out"
+      },
+      "to": {
+        "block": "mix",
+        "port": "b"
+      }
+    },
+    {
+      "id": "e3",
+      "from": {
+        "block": "mix",
+        "port": "out"
+      },
+      "to": {
+        "block": "ctrl",
+        "port": "setpoint"
+      }
+    },
+    {
+      "id": "e4",
+      "from": {
+        "block": "vel",
+        "port": "out"
+      },
+      "to": {
+        "block": "filt",
+        "port": "x"
+      }
+    },
+    {
+      "id": "e5",
+      "from": {
+        "block": "filt",
+        "port": "out"
+      },
+      "to": {
+        "block": "ctrl",
+        "port": "medida"
+      }
+    },
+    {
+      "id": "e6",
+      "from": {
+        "block": "ctrl",
+        "port": "out"
+      },
+      "to": {
+        "block": "mot",
+        "port": "x"
+      }
+    },
+    {
+      "id": "e7",
+      "from": {
+        "block": "pi0",
+        "port": "out"
+      },
+      "to": {
+        "block": "mio",
+        "port": "a"
+      }
+    },
+    {
+      "id": "e8",
+      "from": {
+        "block": "mio",
+        "port": "out"
+      },
+      "to": {
+        "block": "mon",
+        "port": "x"
+      }
+    }
+  ]
+}

@@ -1,0 +1,247 @@
+{
+  "schema_version": "1.3",
+  "project": {
+    "name": "Escalones",
+    "created": "2026-11-29T23:03:19",
+    "description": ""
+  },
+  "target": {
+    "board": "cmod_a7_35t",
+    "clock_hz": 12000000
+  },
+  "io": {
+    "inputs": [
+      {
+        "id": "adc_ch0",
+        "channel": 0,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch1",
+        "channel": 1,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch2",
+        "channel": 2,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch3",
+        "channel": 3,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch4",
+        "channel": 4,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch5",
+        "channel": 5,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch6",
+        "channel": 6,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch7",
+        "channel": 7,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      }
+    ],
+    "outputs": [
+      {
+        "id": "out1",
+        "channel": 1,
+        "kind": "sma_dac_or_sd"
+      },
+      {
+        "id": "out2",
+        "channel": 2,
+        "kind": "sma_dac_or_sd"
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "id": "gen",
+      "type": "generador",
+      "label": "generador",
+      "params": {
+        "forma": "sine",
+        "freq_hz": 10.0,
+        "amp": 256,
+        "offset": 512
+      },
+      "position": {
+        "x": 60,
+        "y": 60
+      }
+    },
+    {
+      "id": "vel",
+      "type": "adc_in",
+      "label": "adc_in",
+      "params": {
+        "canal": 0
+      },
+      "position": {
+        "x": 260,
+        "y": 60
+      }
+    },
+    {
+      "id": "filt",
+      "type": "filtro_media",
+      "label": "filtro_media",
+      "params": {
+        "log2n": 3
+      },
+      "position": {
+        "x": 460,
+        "y": 60
+      }
+    },
+    {
+      "id": "ctrl",
+      "type": "control_pid",
+      "label": "control_pid",
+      "params": {
+        "kp": 1.0,
+        "ki": 0.0,
+        "kd": 0.0,
+        "y_min": 0
+      },
+      "position": {
+        "x": 660,
+        "y": 60
+      }
+    },
+    {
+      "id": "err",
+      "type": "combinar",
+      "label": "combinar",
+      "params": {
+        "op": "resta"
+      },
+      "position": {
+        "x": 60,
+        "y": 200
+      }
+    },
+    {
+      "id": "mot",
+      "type": "dac_out",
+      "label": "dac_out",
+      "params": {
+        "canal": 1
+      },
+      "position": {
+        "x": 260,
+        "y": 200
+      }
+    },
+    {
+      "id": "mon",
+      "type": "sigma_delta_out",
+      "label": "sigma_delta_out",
+      "params": {
+        "canal": 2
+      },
+      "position": {
+        "x": 460,
+        "y": 200
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "e0_gen_ctrl",
+      "from": {
+        "block": "gen",
+        "port": "out"
+      },
+      "to": {
+        "block": "ctrl",
+        "port": "setpoint"
+      }
+    },
+    {
+      "id": "e1_vel_filt",
+      "from": {
+        "block": "vel",
+        "port": "out"
+      },
+      "to": {
+        "block": "filt",
+        "port": "x"
+      }
+    },
+    {
+      "id": "e2_filt_ctrl",
+      "from": {
+        "block": "filt",
+        "port": "out"
+      },
+      "to": {
+        "block": "ctrl",
+        "port": "medida"
+      }
+    },
+    {
+      "id": "e3_ctrl_mot",
+      "from": {
+        "block": "ctrl",
+        "port": "out"
+      },
+      "to": {
+        "block": "mot",
+        "port": "x"
+      }
+    },
+    {
+      "id": "e4_gen_err",
+      "from": {
+        "block": "gen",
+        "port": "out"
+      },
+      "to": {
+        "block": "err",
+        "port": "a"
+      }
+    },
+    {
+      "id": "e5_filt_err",
+      "from": {
+        "block": "filt",
+        "port": "out"
+      },
+      "to": {
+        "block": "err",
+        "port": "b"
+      }
+    },
+    {
+      "id": "e6_err_mon",
+      "from": {
+        "block": "err",
+        "port": "out"
+      },
+      "to": {
+        "block": "mon",
+        "port": "x"
+      }
+    }
+  ]
+}

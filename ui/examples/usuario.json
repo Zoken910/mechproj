@@ -1,0 +1,175 @@
+{
+  "schema_version": "1.3",
+  "project": {
+    "name": "Usuario",
+    "created": "2026-11-29T23:03:19",
+    "description": ""
+  },
+  "target": {
+    "board": "cmod_a7_35t",
+    "clock_hz": 12000000
+  },
+  "io": {
+    "inputs": [
+      {
+        "id": "adc_ch0",
+        "channel": 0,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch1",
+        "channel": 1,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch2",
+        "channel": 2,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch3",
+        "channel": 3,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch4",
+        "channel": 4,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch5",
+        "channel": 5,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch6",
+        "channel": 6,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      },
+      {
+        "id": "adc_ch7",
+        "channel": 7,
+        "kind": "sma_adc",
+        "range_v": 10.0
+      }
+    ],
+    "outputs": [
+      {
+        "id": "out1",
+        "channel": 1,
+        "kind": "sma_dac_or_sd"
+      },
+      {
+        "id": "out2",
+        "channel": 2,
+        "kind": "sma_dac_or_sd"
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "id": "pi",
+      "type": "spi_in",
+      "label": "spi_in",
+      "params": {
+        "canal": 0
+      },
+      "position": {
+        "x": 60,
+        "y": 60
+      }
+    },
+    {
+      "id": "in1",
+      "type": "adc_in",
+      "label": "adc_in",
+      "params": {
+        "canal": 1
+      },
+      "position": {
+        "x": 260,
+        "y": 60
+      }
+    },
+    {
+      "id": "mio",
+      "type": "verilog_usuario",
+      "label": "verilog_usuario",
+      "params": {
+        "codigo": "    // gain: y = 512 + (a - 512) * p1 / 256, saturated\n    wire signed [10:0] as = $signed({1'b0, a}) - 11'sd512;\n    wire signed [27:0] g  = as * $signed({1'b0, p1});\n    wire signed [27:0] v  = (g >>> 8) + 28'sd512;\n    assign y = (v < 0) ? 10'd0 : (v > 1023) ? 10'd1023 : v[9:0];\n",
+        "p1": 0,
+        "p2": 0
+      },
+      "position": {
+        "x": 460,
+        "y": 60
+      }
+    },
+    {
+      "id": "out1",
+      "type": "sigma_delta_out",
+      "label": "sigma_delta_out",
+      "params": {
+        "canal": 1
+      },
+      "position": {
+        "x": 660,
+        "y": 60
+      }
+    },
+    {
+      "id": "out2",
+      "type": "dac_out",
+      "label": "dac_out",
+      "params": {
+        "canal": 2
+      },
+      "position": {
+        "x": 60,
+        "y": 200
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "e0_in1_mio",
+      "from": {
+        "block": "in1",
+        "port": "out"
+      },
+      "to": {
+        "block": "mio",
+        "port": "a"
+      }
+    },
+    {
+      "id": "e1_mio_out1",
+      "from": {
+        "block": "mio",
+        "port": "out"
+      },
+      "to": {
+        "block": "out1",
+        "port": "x"
+      }
+    },
+    {
+      "id": "e2_pi_out2",
+      "from": {
+        "block": "pi",
+        "port": "out"
+      },
+      "to": {
+        "block": "out2",
+        "port": "x"
+      }
+    }
+  ]
+}
