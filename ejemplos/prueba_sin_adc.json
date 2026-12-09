@@ -1,0 +1,16 @@
+{
+  "version": 3,
+  "bloques": [
+    {"id": "gen", "tipo": "generador"},
+    {"id": "pi0", "tipo": "spi_in", "canal": 0},
+    {"id": "mix", "tipo": "combinar", "params": {"op": "suma"}},
+    {"id": "mot", "tipo": "dac_out", "canal": 1},
+    {"id": "mon", "tipo": "dac_out", "canal": 2}
+  ],
+  "conexiones": [
+    {"de": "gen", "a": "mix.a"},
+    {"de": "pi0", "a": "mix.b"},
+    {"de": "mix", "a": "mot.x"},
+    {"de": "pi0", "a": "mon.x"}
+  ]
+}
