@@ -7,14 +7,14 @@ Paso 10: tambien sirve con un bitstream generado desde un JSON con la misma cade
 Si la FPGA no tiene cargado el diagrama esperado (ID o huella distintos), no enciende las salidas.
 En la laptop, con la CMOD por USB, el puerto es el COM que aparece al conectarla (por ejemplo COM5).
 
-Sin motor (lo primero): un cable de la salida DAC1 del PmodDA2 a la entrada V1 del AD7606
+Sin motor (lo primero): un cable de la salida DAC1 del PmodDA2 a DIP 15 (canal 0 del ADC integrado)
 (igual que prueba_dac.py --lazo). El "motor" es entonces el cable: lo que saca el PID vuelve
 por el ADC. Revisa que el P solo deja error y que el PI lo lleva a cero en varios setpoints.
     python3 prueba_pid.py [/dev/ttyUSB1]
-Con el motor (para ajustar las ganancias): sensor de velocidad en V1, DAC1 -> etapa de
-op-amps -> driver. Da escalones de setpoint y muestra la medida cada 50 ms.
+Con el motor (para ajustar las ganancias): sensor de velocidad en DIP 15 (de 0 a 3.3 V, nunca
+negativo: con la etapa de +-5 V el motor no puede girar al reves), DAC1 -> etapa de op-amps -> driver. Da escalones de setpoint y muestra la medida cada 50 ms.
     python3 prueba_pid.py [/dev/ttyUSB1] --motor --kp 512 --ki 2621 --kd 0 --sp 600 712 512
-(--rango 10 si el AD7606 esta en +-10 V; por defecto +-5 V)
+El ADC lee de 0 a 3.3 V: los setpoints alcanzables van de 512 (0 V) a 849 (3.3 V).
 Antes de conectar nada: medir que ningun pin que llega a la FPGA pase de 3.3 V.
 """
 import argparse, time, serial  # pip install pyserial
@@ -144,7 +144,7 @@ if a.motor:
         escribir(0x01, 0x0000)
     raise SystemExit(0)
 
-# ---- sin motor: cable DAC1 -> V1. Rango alcanzable: 512 (0 V) a ~850 (3.3 V) con el ADC en +-5 V ----
+# ---- sin motor: cable DAC1 -> DIP 15. Rango alcanzable: 512 (0 V) a ~849 (3.3 V) ----
 # Con el cable la salida 512 (1.65 V) ya se lee como ~681: el P solo con setpoint 600 se queda en
 # ~661 (error ~-60). El PI encuentra solo el voltaje que hace falta.
 for sp, kp, ki, debe_llegar in ((600, 256, 0, False), (600, 256, 6554, True),

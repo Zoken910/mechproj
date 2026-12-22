@@ -11,7 +11,7 @@ module regs_uart (
     output wire [7:0]   tx_data,
     output wire         tx_start,
     input  wire         tx_busy,
-    input  wire [127:0] adc,                 // 8 canales x 16 bits con signo (AD7606)
+    input  wire [127:0] adc,                 // 8 canales x 16 bits con signo (adc_xadc)
     input  wire [11:0]  dac1_actual, dac2_actual,
     input  wire [1:0]   salidas_sd,          // que canal sale por sigma-delta (lo fija el generador)
     input  wire [15:0]  build_id,            // huella del diagrama cargado (lo fija el generador)

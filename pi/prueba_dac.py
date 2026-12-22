@@ -2,17 +2,15 @@
 """Prueba del Paso 7 en la placa real (corre en la Pi, despues de cargar top_paso7).
 Uso:
   python3 prueba_dac.py [/dev/ttyUSB1]            # mide DAC1 y DAC2 con el multimetro
-  python3 prueba_dac.py [/dev/ttyUSB1] --lazo     # con un cable de DAC1 a V1 del AD7606
-  (--rango 10 si el AD7606 esta en +-10 V; por defecto +-5 V)
+  python3 prueba_dac.py [/dev/ttyUSB1] --lazo     # con un cable de DAC1 a DIP 15 (canal 0 del ADC integrado)
 Antes de conectar el PmodDA2: VCC del Pmod a 3.3 V, y medir que ningun pin hacia la FPGA pase de 3.3 V."""
 import argparse, time, serial  # pip install pyserial
 
 p = argparse.ArgumentParser()
 p.add_argument("puerto", nargs="?", default="/dev/ttyUSB1")   # canal B del FTDI = UART
-p.add_argument("--lazo", action="store_true", help="cable de DAC1 a la entrada V1 del AD7606")
-p.add_argument("--rango", type=float, default=5.0, choices=[5.0, 10.0], help="rango del AD7606 (+-V)")
+p.add_argument("--lazo", action="store_true", help="cable de DAC1 a DIP 15 (canal 0 del ADC)")
 a = p.parse_args()
-lazo, rango = a.lazo, a.rango
+lazo = a.lazo
 
 s = serial.Serial(a.puerto, 115200, timeout=0.2)
 s.reset_input_buffer()
@@ -31,7 +29,7 @@ def leer(addr):
 def adc_voltios(addr):
     v = leer(addr)
     v = v - 65536 if v & 0x8000 else v                # 16 bits con signo
-    return v * rango / 32768
+    return v * 5 / 32768                              # escala de los registros (docs/registros.md)
 
 errores = 0
 def comprobar(nombre, addr, esperado):
@@ -54,9 +52,10 @@ for codigo in (0, 1024, 2048, 3072, 4095):
     if lazo:
         time.sleep(0.01)
         medido = sum(adc_voltios(0x10) for _ in range(8)) / 8
-        ok = abs(medido - v1) < 0.05                   # el DAC da VA*codigo/4096; VA del Pmod ~3.3 V
+        ok = abs(medido - v1) < 0.03 + 0.04 * v1       # el 3.3 V del DAC, la referencia del XADC y las
+                                                       # resistencias de la CMOD: hasta ~4 % entre los tres
         errores += not ok
-        print(f"          DAC1 {v1:.3f} V -> ADC V1 lee {medido:.3f} V  {'ok' if ok else 'MAL'}")
+        print(f"          DAC1 {v1:.3f} V -> DIP 15 lee {medido:.3f} V  {'ok' if ok else 'MAL'}")
     else:
         input(f"          mide: DAC1 ~ {v1:.2f} V, DAC2 ~ {v2:.2f} V (Enter para seguir) ")
 

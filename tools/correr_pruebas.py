@@ -29,9 +29,11 @@ RAIZ = Path(__file__).resolve().parent.parent
 B = "rtl/blocks/"
 UART = [B + "uart_rx.v", B + "uart_tx.v", B + "regs_uart.v", B + "uart_parser.v", B + "registros.v"]
 TOP9 = ["rtl/top_template.v", "rtl/paso9/cadena_paso9.v", B + "uart_rx.v", B + "uart_tx.v",
-        B + "uart_parser.v", B + "registros.v", B + "adc_ad7606.v", B + "dac_pmodda2.v",
+        B + "uart_parser.v", B + "registros.v", B + "adc_xadc.v", B + "dac_pmodda2.v",
         B + "spi_stream.v", B + "sigma_delta.v", B + "v_fpga_fpt2p16_2o_sdm.v",
         B + "filtro_media.v", B + "control_pid.v"]
+
+XADC = "sim/modelo_xadc.v"        # el ADC integrado solo existe en la FPGA: en iverilog, este modelo
 
 # Paso 10: un top generado por pipeline/generar_verilog.py (top_template + cadena) necesita los
 # bloques del top del paso 9 y todos los de la cadena. Los de ejemplos/*.json se generan en GEN.
@@ -44,29 +46,30 @@ BLOQUES_GEN = [f for f in TOP9 if f.startswith(B)] + [B + "sig_gen.v", B + "sign
 PRUEBAS = {
     "top":     (["sim/tb_top.v", "rtl/top.v"], "TOP OK"),
     "uart":    (["sim/tb_uart.v", *UART], "UART OK"),
-    "adc":     (["sim/tb_adc.v", B + "adc_ad7606.v"], "ADC OK"),
+    "xadc":    (["sim/tb_xadc.v", XADC, B + "adc_xadc.v"], "XADC OK"),       # el ADC que se usa (22.12.2026)
+    "adc":     (["sim/tb_adc.v", B + "adc_ad7606.v"], "ADC OK"),             # AD7606: de reserva, ningun top lo usa
     "dac":     (["sim/tb_dac.v", "sim/modelo_dac121s101.v", B + "dac_pmodda2.v"], "DAC OK"),
     "dac3":    (["-P", "tb_dac.CLK_DIV=3", "sim/tb_dac.v", "sim/modelo_dac121s101.v", B + "dac_pmodda2.v"], "DAC OK"),
     "io":      (["sim/tb_io.v", B + "adc_ad7606.v", B + "dac_pmodda2.v", B + "spi_stream.v"], "IO OK"),
     "spi":     (["sim/tb_spi.v", B + "spi_stream.v"], "SPI OK"),
     "sd":      (["sim/tb_sigma_delta.v", B + "sigma_delta.v", B + "v_fpga_fpt2p16_2o_sdm.v"], "SIGMA-DELTA OK"),
-    "paso7":   (["sim/tb_paso7.v", "sim/modelo_dac121s101.v", "rtl/paso7/top_paso7.v", *UART,
-                 B + "adc_ad7606.v", B + "dac_pmodda2.v"], "PASO7 OK"),
+    "paso7":   (["sim/tb_paso7.v", XADC, "sim/modelo_dac121s101.v", "rtl/paso7/top_paso7.v", *UART,
+                 B + "adc_xadc.v", B + "dac_pmodda2.v"], "PASO7 OK"),
     "filtro":  (["sim/tb_filtro.v", B + "filtro_media.v"], "FILTRO OK"),
     "pid":     (["sim/tb_pid.v", "sim/modelo_motor_dc.v", B + "control_pid.v"], "PID OK"),
     "signal":  (["sim/tb_sig_gen.v", B + "sig_gen.v", B + "signalgenerator.v", B + "urandgenerator.v"], "SIGNAL OK"),
     "combine": (["sim/tb_combinar.v", B + "combinar.v", B + "signalcombiner.v"], "COMBINE OK"),
-    "paso9":   (["sim/tb_paso9.v", "sim/modelo_ad7606.v", "sim/modelo_dac121s101.v",
+    "paso9":   (["sim/tb_paso9.v", XADC, "sim/modelo_dac121s101.v",
                  "sim/modelo_motor_dc.v", *TOP9], "PASO9 OK"),
     "pwm":     (["sim/tb_pwm.v", "rtl/practica/pwm.v"], "PWM OK"),
-    "regs":    (["sim/tb_regs.v", GEN + "top_escalones.v", *BLOQUES_GEN], "TODO OK"),   # Paso 10
+    "regs":    (["sim/tb_regs.v", XADC, GEN + "top_escalones.v", *BLOQUES_GEN], "TODO OK"),   # Paso 10
 }
 
 # lo que se sintetiza con --sintesis: el top del paso 9 entero y cada bloque de la cadena solo
 # (asi tambien se revisan los bloques que la cadena del paso 9 no usa)
 SINTESIS = [   # (nombre, modulo top, archivos, comandos de yosys antes de sintetizar)
     ("top del paso 9", "top", TOP9, ""),
-    ("top del paso 7", "top", ["rtl/paso7/top_paso7.v", *UART, B + "adc_ad7606.v", B + "dac_pmodda2.v"], ""),
+    ("top del paso 7", "top", ["rtl/paso7/top_paso7.v", *UART, B + "adc_xadc.v", B + "dac_pmodda2.v"], ""),
     ("signal",         "sig_gen",      [B + "sig_gen.v", B + "signalgenerator.v", B + "urandgenerator.v"], ""),
     ("combine (x)",    "combinar",     [B + "combinar.v", B + "signalcombiner.v"], "chparam -set OP 4 combinar"),
     ("PID",            "control_pid",  [B + "control_pid.v"], ""),

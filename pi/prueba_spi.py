@@ -11,10 +11,7 @@ Necesita:
 SIN MOTOR CONECTADO: un momento pone las salidas en modo manual (DAC1 ~0.8 V, DAC2 ~2.4 V).
 
 Uso (desde la carpeta del repo):
-    python3 pi/prueba_spi.py                   # antes de soldar el ADC
-    python3 pi/prueba_spi.py --adc             # despues: ademas el contador tiene que correr y los
-                                               # 8 canales por SPI tienen que coincidir con el UART
-    python3 pi/prueba_spi.py --rango 10 --adc  # AD7606 en +-10 V (por defecto +-5 V)
+    python3 pi/prueba_spi.py                   # todo, tambien el ADC integrado (DIP 15 y DIP 16)
     python3 pi/prueba_spi.py --hz 500000       # SCLK mas lento (maximo 1 MHz, docs/tabla_pines.md)
     python3 pi/prueba_spi.py --enviar 700 512  # solo manda valor0 y valor1 a los bloques spi_in y sale
 Imprime SPI OK si la trama, las salidas y el camino Pi -> FPGA (bloques spi_in) estan bien.
@@ -32,8 +29,7 @@ import spidev   # pip install spidev (solo en la Pi)
 
 p = argparse.ArgumentParser()
 p.add_argument("puerto", nargs="?", help="UART de la CMOD (por defecto /dev/serial/by-id/*if01*)")
-p.add_argument("--adc", action="store_true", help="el ADC ya esta en modo serie: revisar tambien los canales")
-p.add_argument("--rango", type=float, default=5.0, choices=[5.0, 10.0], help="rango del AD7606 (+-V)")
+p.add_argument("--adc", action="store_true", help=argparse.SUPPRESS)      # ya no hace falta: se revisa siempre
 p.add_argument("--hz", type=int, default=1_000_000, help="SCLK en Hz (maximo 1 MHz)")
 p.add_argument("--enviar", type=int, nargs=2, metavar=("V0", "V1"),
                help="solo mandar estos dos valores (0..1023, 512 = 0 V) a spi_in canal 0 y 1, y salir")
@@ -126,11 +122,8 @@ time.sleep(1.0)
 c2, t2 = trama()["contador"], time.time()
 tasa = ((c2 - c1) % 65536) / (t2 - t1)
 if c1 == c2:
-    msg = "el contador no se mueve: el bloque del ADC espera BUSY"
-    if a.adc:
-        revisar(msg, False, "revisa CONVST (JA1), BUSY (JA9), 5 V del modulo, recarga el bitstream")
-    else:
-        print(f"  --  {msg}. Normal si el AD7606 no esta conectado/alimentado; no es un error del SPI.")
+    revisar("el contador se mueve", False, "el XADC no convierte: es un bitstream de antes del 22.12.2026 (AD7606)? "
+                                           "Compila con hacer_bit.py y recarga")
 else:
     revisar("el contador corre a ~10 000 por segundo", 9000 <= tasa <= 11000, f"{tasa:.0f} /s")
 
@@ -161,21 +154,18 @@ for v0, v1 in ((300, 700), (1023, 0), (512, 512)):
 trama()                                    # una lectura con ceros no tiene que borrarlos
 revisar("una lectura sin 0x5A5A no cambia SPI_IN", (leer(0x1C), leer(0x1D)) == (512, 512))
 
-# ---- 6. despues de soldar: los 8 canales por SPI = por UART
+# ---- 6. los canales por SPI = por UART (0 = DIP 15, 1 = DIP 16; 2 a 7 siempre 0)
 print("\n5) Canales del ADC (palabras 2..9)")
 f = trama()
 uart = [leer(0x10 + i) for i in range(8)]
 uart = [v - 65536 if v & 0x8000 else v for v in uart]
-lsb = a.rango / 32768
+lsb = 5 / 32768
 print("      canal:   " + "  ".join(f"{i:>7d}" for i in range(8)))
 print("      SPI  V:  " + "  ".join(f"{v * lsb:+7.3f}" for v in f["adc"]))
 print("      UART V:  " + "  ".join(f"{v * lsb:+7.3f}" for v in uart))
-if a.adc:
-    lejos = [i for i in range(8) if abs(f["adc"][i] - uart[i]) * lsb > 0.05]
-    revisar("SPI y UART dan lo mismo en los 8 canales (+-50 mV)", not lejos,
-            f"distintos: {lejos}" if lejos else "")
-else:
-    print("  --  antes de soldar estos numeros no significan nada (el AD7606 sigue en modo 8080)")
+lejos = [i for i in range(8) if abs(f["adc"][i] - uart[i]) * lsb > 0.05]
+revisar("SPI y UART dan lo mismo en los 8 canales (+-50 mV)", not lejos, f"distintos: {lejos}" if lejos else "")
+revisar("los canales 2 a 7 son 0 (el ADC integrado solo tiene dos entradas)", not any(f["adc"][2:]))
 
 spi.close()
 s.close()

@@ -53,7 +53,7 @@ class FPGA:
 
 
 class StreamSPI:
-    """Fake fast data: 8 inputs that move a little and 2 outputs."""
+    """Fake fast data: 2 inputs that move a little (0 to 3.3 V, like the XADC), 6 at 0 V and 2 outputs."""
 
     def __init__(self, fpga=None, *args, **kwargs):
         self.t0, self.n, self.fpga = time.time(), 0, fpga
@@ -63,7 +63,7 @@ class StreamSPI:
             CHIP[0x1C], CHIP[0x1D] = (max(0, min(1023, int(v))) for v in enviar)
         self.n += 1
         t = time.time() - self.t0
-        adc = [5 * math.sin(2 * math.pi * 0.5 * t + i) + random.gauss(0, 0.05) for i in range(8)]
+        adc = [1.65 + 1.5 * math.sin(2 * math.pi * 0.5 * t + i) + random.gauss(0, 0.01) for i in range(2)] + [0.0] * 6
         out1 = 1.65 + 1.2 * math.sin(2 * math.pi * 0.25 * t)
         out2 = CHIP.get(0x1C, 512) / 1023 * 3.3        # output 2 follows "Pi input 0"
         return {"contador": self.n & 0xFFFF, "adc_v": adc, "dac_v": [out1, out2]}

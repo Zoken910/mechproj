@@ -3,8 +3,9 @@
 1. Hardware files: the diagram goes to Kenzo's generator (pipeline/generar_verilog.py of the repo)
    as the version 3 JSON. If it refuses the diagram, its error message is shown exactly as it
    says it. If it works: top.v (top + cadena + your Verilog blocks), cmod_a7.xdc (rtl/), apio.ini,
-   blocks.cir (block netlist), the JSON, and a ZIP with a ready apio folder.
-2. Compile with apio (laptop): builds hardware.bit from those files, like hacer_bit.py.
+   blocks.cir (block netlist), the JSON, and a ZIP with all of them.
+2. Compile on this computer (laptop): builds the .bit from those files with pipeline/openxc7.py, like
+   hacer_bit.py. (Not with apio since 22.12.2026: it cannot connect the analog pins, docs/xadc.md.)
    Then load it onto the board with openFPGALoader: into the FPGA (SRAM, temporary) or into the
    flash of the CMOD (permanent), and read ID and BUILD_ID back over the UART.
 3. Synthesize & Flash: calls construir_y_flashear() (Levi's pipeline/build.py on the Pi, the
@@ -94,15 +95,16 @@ def _hardware_files(backend_cfg, top_v, name, expected):
     blocks = sorted(k.split("/", 1)[1] for k in files if k.startswith("rtl_blocks/"))
     st.success(f"top.v generated: {top_v.count(chr(10))} lines. With rtl/cmod_a7.xdc and the block "
                f"modules it uses ({', '.join(blocks) or 'none'}).")
-    st.download_button("Download the apio project as ZIP (top.v, blocks, cmod_a7.xdc, apio.ini, "
-                       "blocks.cir, JSON)", hw.zip_files(files, name), file_name=f"{name}_apio.zip",
+    st.download_button("Download the project as ZIP (top.v, blocks, cmod_a7.xdc, apio.ini, "
+                       "blocks.cir, JSON)", hw.zip_files(files, name), file_name=f"{name}_fpga.zip",
                        mime="application/zip", type="primary", key="dl_zip")
 
     tabs = st.tabs(["Verilog (top.v)", "Pins (cmod_a7.xdc)", "apio.ini", "Netlist (blocks.cir)"])
     shown = [("top.v", "verilog", "What generar_verilog.py returned: the top (rtl/top_template.v), the "
                                   "module cadena with your diagram and your Verilog blocks."),
              ("cmod_a7.xdc", "tcl", "The team's pin table (rtl/cmod_a7.xdc)."),
-             ("apio.ini", "ini", "Tells apio the board, the main module (top) and the pin file."),
+             ("apio.ini", "ini", "For apio (lint, simulation): board, main module (top) and pin file. apio cannot "
+                                  "build a design that reads the ADC (docs/xadc.md)."),
              ("blocks.cir", "text", "Block-level netlist in SPICE syntax, same wire names (s_<id>) as in "
                                     "the module cadena.")]
     for tab, (fname, lang, text) in zip(tabs, shown):
@@ -111,43 +113,43 @@ def _hardware_files(backend_cfg, top_v, name, expected):
             st.download_button(f"Download {fname}", files[fname], file_name=fname, key=f"dl_{fname}")
             st.code(files[fname], language=lang, line_numbers=lang == "verilog", height=420)
 
-    st.subheader("2. Compile with apio (on this computer)")
-    ok, info = hw.apio_status()
+    st.subheader("2. Compile on this computer")
+    ok, info = hw.toolchain_status()
     if not ok:
-        st.caption(f"Not available: {info}. Double-click instalar_apio.command in the ui folder once "
-                   "(about 800 MB), then restart the UI.")
+        st.caption(f"Not available: {info}. On a Mac: double-click instalar_apio.command in the ui folder "
+                   "once (it installs everything), then restart the UI.")
         return
-    st.caption(f"{info}. Written to ui/build_apio/{name}/ and built there (20 to 60 s).")
+    st.caption(f"{info}. Written to ui/build_local/{name}/ and built there (10 to 60 s).")
     job = hw.JOBS.get(name)
-    st.button("Compile with apio", key="apio_build", disabled=bool(job) and not job["done"],
-              on_click=hw.start_apio, args=(files, name, expected))
-    _apio_progress(name)
+    st.button("Compile", key="local_build", disabled=bool(job) and not job["done"],
+              on_click=hw.start_build, args=(files, name, expected))
+    _build_progress(name)
     _upload_section(name)
 
 
 @st.fragment(run_every=1)
-def _apio_progress(name):
+def _build_progress(name):
     job = hw.JOBS.get(name)
     if not job:
         return
     if not job["done"]:
-        st.info(f"apio build running... {time.time() - job['started']:.0f} s")
-        st.code("\n".join(job["lines"][-25:]) or "starting apio...")
+        st.info(f"Build running... {time.time() - job['started']:.0f} s")
+        st.code("\n".join(job["lines"][-25:]) or "starting...")
         return
     if not job.get("shown"):
         job["shown"] = True
         st.rerun(scope="app")
     res = job["result"] or {}
     if not res.get("ok"):
-        st.error("apio build failed. Its log:")
+        st.error("The build failed. Its log:")
         st.code("\n".join(job["lines"]) or "(empty)")
         return
     fmax = ", ".join(f"{f} MHz" for f in res.get("fmax", {}).values())
-    st.success(f"hardware.bit built in {res['seconds']} s (fingerprint 0x{job['build_id']:04X})."
+    st.success(f".bit built in {res['seconds']} s (fingerprint 0x{job['build_id']:04X})."
                + (f" Timing: up to {fmax}; the board clock is 12 MHz." if fmax else ""))
-    st.download_button("Download hardware.bit", Path(res["bit"]).read_bytes(), file_name=f"{name}.bit",
+    st.download_button("Download the .bit", Path(res["bit"]).read_bytes(), file_name=f"{name}.bit",
                        mime="application/octet-stream", key="dl_bit")
-    with st.expander("apio log"):
+    with st.expander("Build log"):
         st.code("\n".join(job["lines"]))
 
 

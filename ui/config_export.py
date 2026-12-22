@@ -18,6 +18,7 @@ History
        sigma_delta_output. Outputs can be DAC or sigma-delta.
   1.3  Step 10 (29 Nov): the generator's block names, control_pid instead of control_p (y_min),
        KI / KD registers, generator shape 4 = noise.
+       (22 Dec: same schema, but adc_in only has canal 0 and 1: the FPGA's own ADC replaced the AD7606.)
 """
 
 import hashlib
@@ -46,7 +47,7 @@ Y_MIN_CHOICES = (0, 512)          # 512 if the motor driver does not accept nega
 #   channel          -> (min, max) for blocks that have a "canal"
 BLOCK_CATALOG = {
     # ---- sources ----
-    "adc_in":       {"inputs": [], "outputs": ["out"], "channel": (0, 7),
+    "adc_in":       {"inputs": [], "outputs": ["out"], "channel": (0, 1),
                      "params": {"canal": 0}, "backend": []},
     "spi_in":       {"inputs": [], "outputs": ["out"], "channel": (0, 1),
                      "params": {"canal": 0}, "backend": []},
@@ -179,8 +180,10 @@ def migrate_ui_config(cfg):
 # Editor -> UI config
 # ---------------------------------------------------------------------------
 DEFAULT_IO = {
-    # 8 SMA inputs -> AD7606 (16 bit, +-10 V); 2 SMA outputs <- low-pass <- PmodDA2 or sigma-delta
-    "inputs": [{"id": f"adc_ch{i}", "channel": i, "kind": "sma_adc", "range_v": 10.0} for i in range(8)],
+    # 2 analog inputs -> the FPGA's own ADC (XADC, 12 bit, 0 to 3.3 V): DIP 15 and DIP 16 of the CMOD A7
+    # (since 22.12.2026; before: 8 SMA -> AD7606). 2 SMA outputs <- low-pass <- PmodDA2 or sigma-delta
+    "inputs": [{"id": f"adc_ch{i}", "channel": i, "kind": "xadc", "dip_pin": 15 + i, "range_v": [0.0, 3.3]}
+               for i in range(2)],
     "outputs": [{"id": "out1", "channel": 1, "kind": "sma_dac_or_sd"},
                 {"id": "out2", "channel": 2, "kind": "sma_dac_or_sd"}],
 }

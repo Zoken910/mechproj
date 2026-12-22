@@ -1,4 +1,4 @@
-# Tabla de pines final (congelada el 08.11.2026)
+# Tabla de pines final (congelada el 08.11.2026, entradas analógicas cambiadas el 22.12.2026)
 
 Es el contrato entre la FPGA (`rtl/cmod_a7.xdc`) y la PCB. Después del pedido, cambiar un pin significa cambiar la PCB.
 Todos los pines están revisados contra `Cmod-A7-Master.xdc` de Digilent.
@@ -25,21 +25,20 @@ Toda la lógica es de **3.3 V**. Antes de conectar un módulo, medir que ningún
 
 PmodDA2: pin 5 = GND, pin 6 = VCC a **3.3 V** (no a 5 V: la salida va de 0 a VCC).
 
-## Pmod JA de la CMOD (ADC AD7606)
+## Entradas analógicas (cambio del 22.12.2026)
 
-El ADC no va por los pines DIP: va por el conector Pmod JA que está en la propia CMOD. La PCB necesita un conector o un cable hasta JA.
+El AD7606 no funciona y se reemplaza por el ADC integrado de la FPGA (`docs/xadc.md`). Las entradas ya no van por el Pmod JA:
 
-| JA | Pin FPGA | Señal | Sentido |
-|---|---|---|---|
-| 1 | G17 | `adc_convst` | sale |
-| 2 | G19 | `adc_reset` | sale |
-| 3 | N18 | `adc_cs_n` | sale |
-| 4 | L18 | `adc_sclk` | sale |
-| 7 | H17 | `adc_douta` | entra |
-| 8 | H19 | `adc_doutb` | entra |
-| 9 | J19 | `adc_busy` | entra |
+| DIP | Pines FPGA | Señal | Sentido | Va a |
+|---|---|---|---|---|
+| 15 | G3 (+), G2 (−) | `ain_p[0]`, `ain_n[0]` | entra | canal 0: sensor de velocidad, **0 a 3.3 V** |
+| 16 | H2 (+), J2 (−) | `ain_p[1]`, `ain_n[1]` | entra | canal 1, **0 a 3.3 V** |
+| 25 | — | GND | — | GND de las dos señales |
 
-El módulo AD7606 tiene que estar en modo serie (PAR/SER/BYTE SEL en alto) y con **VDRIVE a 3.3 V**. Muchos módulos traen VDRIVE a 5 V, y así DOUTA, DOUTB y BUSY llegarían a la FPGA con 5 V.
+Los pines (−) no salen de la CMOD: son el GND de su divisor. **DIP 15 y DIP 16 no estaban en la tabla con la
+que se pidió la PCB**: hacen falta dos cables desde los SMA (o las señales) hasta esos pines. Cada entrada carga con 3.3 kΩ. Nunca voltaje negativo ni más de 3.3 V.
+
+El Pmod JA queda libre (antes: 1 `adc_convst`, 2 `adc_reset`, 3 `adc_cs_n`, 4 `adc_sclk`, 7 `adc_douta`, 8 `adc_doutb`, 9 `adc_busy`).
 
 ## Dentro de la CMOD (no pasan por la PCB)
 

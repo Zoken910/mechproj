@@ -280,8 +280,8 @@ def render():
         with c2:
             adc_used = sorted({b["params"]["canal"] for b in st.session_state.config["blocks"]
                                if b["type"] == "adc_in"}) if types else []
-            st.multiselect("Inputs to plot", list(range(8)), default=adc_used or [0],
-                           key="live_channels", format_func=lambda c: f"Input {c}")
+            st.multiselect("Inputs to plot", [0, 1], default=adc_used or [0], key="live_channels",
+                           format_func=lambda c: f"Input {c} (DIP {15 + c})")
         with c3:
             if st.button("Clear plot"):
                 st.session_state.pop("live", None)

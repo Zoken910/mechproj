@@ -4,7 +4,8 @@
 // guia daba al hueco del top, mas 'muestra', ki y kd.
 //
 // Lo que la cadena puede usar (formato de la cadena: 10 bits sin signo, 512 = 0 V):
-//   adc_ch0..adc_ch7   las 8 entradas analogicas            spi_ch0, spi_ch1   lo que manda la Pi por SPI
+//   adc_ch0, adc_ch1   entradas DIP 15 y DIP 16             spi_ch0, spi_ch1   lo que manda la Pi por SPI
+//                      (0 a 3.3 V = 512 a 849; adc_ch2 a adc_ch7 valen siempre 512 = 0 V)
 //   reg_setpoint       registro 0x04 (slider de la UI)       muestra            pulso con cada muestra del ADC (10 kHz)
 //   control, kp, ki, kd, gen_*, usr_p1, usr_p2: registros de 16 bits (ver docs/registros.md)
 // Lo que la cadena TIENE que dar:

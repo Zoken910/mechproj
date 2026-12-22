@@ -17,7 +17,7 @@ module registros (
     input  wire [15:0]  dato_w,
     output reg  [15:0]  dato_r,              // combinacional: lo que vale 'dir'
     // entradas de solo lectura
-    input  wire [127:0] adc,                 // 8 canales x 16 bits con signo (AD7606)
+    input  wire [127:0] adc,                 // 8 canales x 16 bits con signo (adc_xadc)
     input  wire [11:0]  dac1_actual, dac2_actual,
     input  wire [1:0]   salidas_sd,          // que salida va por sigma-delta (la fija la cadena)
     input  wire [15:0]  build_id,            // huella del diagrama cargado (la fija la cadena)

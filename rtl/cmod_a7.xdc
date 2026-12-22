@@ -1,5 +1,6 @@
 # cmod_a7.xdc: tabla de pines FINAL del sistema (Paso 9.4), para top_template.v.
 # CONGELADA el 08.11.2026 para el pedido de la PCB: cambiar un pin de aqui = cambiar la PCB.
+# Unico cambio desde entonces (22.12.2026): el ADC pasa del Pmod JA a los pines DIP 15 y 16.
 # Todos los pines revisados contra Cmod-A7-Master.xdc de Digilent (github.com/Digilent/digilent-xdc).
 # La misma tabla, con hacia donde va cada senal en la PCB, esta en docs/tabla_pines.md.
 
@@ -19,21 +20,18 @@ set_property IOSTANDARD LVCMOS33 [get_ports uart_tx_pin]
 #   uart_rx_pin -> N1 (DIP 21, desde GPIO14 TXD de la Pi)
 #   uart_tx_pin -> N2 (DIP 22, hacia GPIO15 RXD de la Pi)
 
-# ADC AD7606 en el Pmod JA de la CMOD (JA 1 a 4 salidas, JA 7 a 9 entradas)
-set_property PACKAGE_PIN G17 [get_ports adc_convst]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_convst]
-set_property PACKAGE_PIN G19 [get_ports adc_reset]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_reset]
-set_property PACKAGE_PIN N18 [get_ports adc_cs_n]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_cs_n]
-set_property PACKAGE_PIN L18 [get_ports adc_sclk]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_sclk]
-set_property PACKAGE_PIN H17 [get_ports adc_douta]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_douta]
-set_property PACKAGE_PIN H19 [get_ports adc_doutb]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_doutb]
-set_property PACKAGE_PIN J19 [get_ports adc_busy]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_busy]
+# Entradas analogicas: ADC integrado de la FPGA (XADC). CAMBIO del 22.12.2026: antes el AD7606 en el Pmod JA.
+#   canal 0 = DIP 15 (VAUX4)   canal 1 = DIP 16 (VAUX12)   de 0 a 3.3 V respecto a GND (DIP 25), nunca negativo
+# Son pines analogicos: el IOSTANDARD solo lo pide la herramienta. Los _n son el GND del divisor de la CMOD.
+# El Pmod JA queda libre (JA 1-4: G17, G19, N18, L18; JA 7-10: H17, H19, J19, K18).
+set_property PACKAGE_PIN G3 [get_ports {ain_p[0]}]
+set_property IOSTANDARD LVCMOS33 [get_ports {ain_p[0]}]
+set_property PACKAGE_PIN G2 [get_ports {ain_n[0]}]
+set_property IOSTANDARD LVCMOS33 [get_ports {ain_n[0]}]
+set_property PACKAGE_PIN H2 [get_ports {ain_p[1]}]
+set_property IOSTANDARD LVCMOS33 [get_ports {ain_p[1]}]
+set_property PACKAGE_PIN J2 [get_ports {ain_n[1]}]
+set_property IOSTANDARD LVCMOS33 [get_ports {ain_n[1]}]
 
 # DAC PmodDA2 en los pines DIP 1 a 4 (mismo orden que el conector del Pmod: SYNC, DINA, DINB, SCLK)
 set_property PACKAGE_PIN M3 [get_ports dac_sync_n]

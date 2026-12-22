@@ -31,7 +31,7 @@
           "id": "b74077c3-ada7-57ff-b9a7-1bb933d80827",
           "type": "basic.info",
           "data": {
-            "info": "### Cadena (la arma la UI)\n\nAqui la de ejemplos/velocidad.json: canal 0 del ADC -> filtro_media -> control_pid -> salida 1; el filtro sale tambien por la salida 2 (osciloscopio). Los bloques de codigo chicos son los assign de top_template.v.",
+            "info": "### Cadena (la arma la UI)\n\nAqui la de ejemplos/velocidad.json: canal 0 del ADC (DIP 15) -> filtro_media -> control_pid -> salida 1; el filtro sale tambien por la salida 2 (osciloscopio). Los bloques de codigo chicos son los assign de top_template.v.",
             "readonly": true
           },
           "position": {
@@ -86,11 +86,17 @@
           }
         },
         {
-          "id": "332e9fd3-8b8d-538c-8925-a99c6d6fb4cd",
+          "id": "73315095-8622-510c-a580-06d31a994fee",
           "type": "basic.input",
           "data": {
-            "name": "adc_douta",
+            "name": "ain_p",
+            "range": "[1:0]",
             "pins": [
+              {
+                "index": "1",
+                "name": "NULL",
+                "value": "NULL"
+              },
               {
                 "index": "0",
                 "name": "NULL",
@@ -107,11 +113,17 @@
           }
         },
         {
-          "id": "590865c8-f5a6-5ded-aaff-12c2853d8b14",
+          "id": "547e2f8c-ef17-55e2-acfc-224896c09c4c",
           "type": "basic.input",
           "data": {
-            "name": "adc_doutb",
+            "name": "ain_n",
+            "range": "[1:0]",
             "pins": [
+              {
+                "index": "1",
+                "name": "NULL",
+                "value": "NULL"
+              },
               {
                 "index": "0",
                 "name": "NULL",
@@ -125,27 +137,6 @@
           "position": {
             "x": 0,
             "y": 768
-          }
-        },
-        {
-          "id": "5e89e840-a68c-5c7f-8f29-4a283759fa86",
-          "type": "basic.input",
-          "data": {
-            "name": "adc_busy",
-            "pins": [
-              {
-                "index": "0",
-                "name": "NULL",
-                "value": "NULL"
-              }
-            ],
-            "virtual": true,
-            "clock": false,
-            "isParametric": false
-          },
-          "position": {
-            "x": 0,
-            "y": 832
           }
         },
         {
@@ -228,82 +219,6 @@
           "position": {
             "x": 832,
             "y": 448
-          }
-        },
-        {
-          "id": "18db6c89-f13e-539c-8df4-9f3d1a3fb0c3",
-          "type": "basic.output",
-          "data": {
-            "name": "adc_convst",
-            "pins": [
-              {
-                "index": "0",
-                "name": "NULL",
-                "value": "NULL"
-              }
-            ],
-            "virtual": true
-          },
-          "position": {
-            "x": 608,
-            "y": 672
-          }
-        },
-        {
-          "id": "f104d9d8-5157-5f94-8d25-ffc0feeb379a",
-          "type": "basic.output",
-          "data": {
-            "name": "adc_reset",
-            "pins": [
-              {
-                "index": "0",
-                "name": "NULL",
-                "value": "NULL"
-              }
-            ],
-            "virtual": true
-          },
-          "position": {
-            "x": 608,
-            "y": 736
-          }
-        },
-        {
-          "id": "530760df-6f07-54fd-a3c4-5833bfaeb02a",
-          "type": "basic.output",
-          "data": {
-            "name": "adc_cs_n",
-            "pins": [
-              {
-                "index": "0",
-                "name": "NULL",
-                "value": "NULL"
-              }
-            ],
-            "virtual": true
-          },
-          "position": {
-            "x": 608,
-            "y": 800
-          }
-        },
-        {
-          "id": "9696df98-533e-5a3b-bc61-8bef4ac2d32c",
-          "type": "basic.output",
-          "data": {
-            "name": "adc_sclk",
-            "pins": [
-              {
-                "index": "0",
-                "name": "NULL",
-                "value": "NULL"
-              }
-            ],
-            "virtual": true
-          },
-          "position": {
-            "x": 608,
-            "y": 864
           }
         },
         {
@@ -491,7 +406,7 @@
         },
         {
           "id": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-          "type": "4c4623ba87ba206f66f459ccf5e315734e64f561",
+          "type": "d932ba4146449563895b9272a149009b057ae845",
           "position": {
             "x": 256,
             "y": 640
@@ -934,7 +849,7 @@
           },
           "target": {
             "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "566b0569-97f8-506a-89ef-2cf3012670a2"
+            "port": "02abc140-9f7a-5b46-9a88-55fd094c5a2b"
           }
         },
         {
@@ -1124,78 +1039,30 @@
         },
         {
           "source": {
-            "block": "332e9fd3-8b8d-538c-8925-a99c6d6fb4cd",
+            "block": "73315095-8622-510c-a580-06d31a994fee",
             "port": "out"
           },
           "target": {
             "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "308b2243-069e-53ff-b70f-d5ac3727c333"
-          }
+            "port": "004e35a6-63be-54ae-ae2f-619fdf3cc3be"
+          },
+          "size": 2
         },
         {
           "source": {
-            "block": "590865c8-f5a6-5ded-aaff-12c2853d8b14",
+            "block": "547e2f8c-ef17-55e2-acfc-224896c09c4c",
             "port": "out"
           },
           "target": {
             "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "1d882212-d025-562f-8c36-c29030a6c48f"
-          }
-        },
-        {
-          "source": {
-            "block": "5e89e840-a68c-5c7f-8f29-4a283759fa86",
-            "port": "out"
+            "port": "da90d015-70cb-5b56-b472-8c127411456e"
           },
-          "target": {
-            "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "90518446-fcc3-5d95-9fa9-199e01d52ecf"
-          }
+          "size": 2
         },
         {
           "source": {
             "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "68f8fff5-6dec-5260-8aa6-be382822264b"
-          },
-          "target": {
-            "block": "18db6c89-f13e-539c-8df4-9f3d1a3fb0c3",
-            "port": "in"
-          }
-        },
-        {
-          "source": {
-            "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "ddee05a2-6998-5a3c-acc6-18827186f467"
-          },
-          "target": {
-            "block": "f104d9d8-5157-5f94-8d25-ffc0feeb379a",
-            "port": "in"
-          }
-        },
-        {
-          "source": {
-            "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "11331cff-8fd0-5e60-9b05-42847d84fbb5"
-          },
-          "target": {
-            "block": "530760df-6f07-54fd-a3c4-5833bfaeb02a",
-            "port": "in"
-          }
-        },
-        {
-          "source": {
-            "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "ff46de12-f03f-54c2-8b6c-6f2742186af4"
-          },
-          "target": {
-            "block": "9696df98-533e-5a3b-bc61-8bef4ac2d32c",
-            "port": "in"
-          }
-        },
-        {
-          "source": {
-            "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "c76af250-7f1f-52f6-9010-2e91088ee580"
+            "port": "56f261de-11b1-54da-b84e-d77a444a63ad"
           },
           "target": {
             "block": "2fdec442-5721-5bfb-8ef4-072636fd1bf3",
@@ -1206,7 +1073,7 @@
         {
           "source": {
             "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "c76af250-7f1f-52f6-9010-2e91088ee580"
+            "port": "56f261de-11b1-54da-b84e-d77a444a63ad"
           },
           "target": {
             "block": "53b1a6e0-f1e6-52e5-aca4-c3a8db0927e7",
@@ -1217,7 +1084,7 @@
         {
           "source": {
             "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "c76af250-7f1f-52f6-9010-2e91088ee580"
+            "port": "56f261de-11b1-54da-b84e-d77a444a63ad"
           },
           "target": {
             "block": "609328ea-eb27-5f17-8cee-08f37f779b14",
@@ -1228,7 +1095,7 @@
         {
           "source": {
             "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "c59cb9c3-421a-507d-89f8-1b531af0ed48"
+            "port": "50c6339a-a103-5e7d-bec6-89a82ae02f7b"
           },
           "target": {
             "block": "b64f0522-8fd0-55e3-951c-4e0123ddf3f1",
@@ -1238,7 +1105,7 @@
         {
           "source": {
             "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "c59cb9c3-421a-507d-89f8-1b531af0ed48"
+            "port": "50c6339a-a103-5e7d-bec6-89a82ae02f7b"
           },
           "target": {
             "block": "12d0b829-b9cd-58bb-b65b-febe41061400",
@@ -1248,7 +1115,7 @@
         {
           "source": {
             "block": "b5f4d8f6-2918-5dbe-8d33-f66a8965994d",
-            "port": "c59cb9c3-421a-507d-89f8-1b531af0ed48"
+            "port": "50c6339a-a103-5e7d-bec6-89a82ae02f7b"
           },
           "target": {
             "block": "161214e3-d555-5673-bca8-f04db468856c",
@@ -1945,11 +1812,11 @@
         }
       }
     },
-    "4c4623ba87ba206f66f459ccf5e315734e64f561": {
+    "d932ba4146449563895b9272a149009b057ae845": {
       "package": {
-        "name": "adc_ad7606",
+        "name": "adc_xadc",
         "version": "1.0",
-        "description": "AD7606 en modo serie (pin SER/PAR/BYTE SEL en alto en el modulo).",
+        "description": "ADC integrado de la FPGA (XADC) en los pines analogicos de la CMOD A7. Reemplaza al AD7606 (22.12.2026).",
         "author": "Mechproj",
         "image": ""
       },
@@ -1957,7 +1824,7 @@
         "graph": {
           "blocks": [
             {
-              "id": "566b0569-97f8-506a-89ef-2cf3012670a2",
+              "id": "02abc140-9f7a-5b46-9a88-55fd094c5a2b",
               "type": "basic.input",
               "data": {
                 "name": "clk",
@@ -1978,11 +1845,17 @@
               }
             },
             {
-              "id": "308b2243-069e-53ff-b70f-d5ac3727c333",
+              "id": "004e35a6-63be-54ae-ae2f-619fdf3cc3be",
               "type": "basic.input",
               "data": {
-                "name": "douta",
+                "name": "ain_p",
+                "range": "[1:0]",
                 "pins": [
+                  {
+                    "index": "1",
+                    "name": "NULL",
+                    "value": "NULL"
+                  },
                   {
                     "index": "0",
                     "name": "NULL",
@@ -1999,11 +1872,17 @@
               }
             },
             {
-              "id": "1d882212-d025-562f-8c36-c29030a6c48f",
+              "id": "da90d015-70cb-5b56-b472-8c127411456e",
               "type": "basic.input",
               "data": {
-                "name": "doutb",
+                "name": "ain_n",
+                "range": "[1:0]",
                 "pins": [
+                  {
+                    "index": "1",
+                    "name": "NULL",
+                    "value": "NULL"
+                  },
                   {
                     "index": "0",
                     "name": "NULL",
@@ -2020,104 +1899,7 @@
               }
             },
             {
-              "id": "90518446-fcc3-5d95-9fa9-199e01d52ecf",
-              "type": "basic.input",
-              "data": {
-                "name": "busy",
-                "pins": [
-                  {
-                    "index": "0",
-                    "name": "NULL",
-                    "value": "NULL"
-                  }
-                ],
-                "virtual": true,
-                "clock": false,
-                "isParametric": false
-              },
-              "position": {
-                "x": 0,
-                "y": 192
-              }
-            },
-            {
-              "id": "68f8fff5-6dec-5260-8aa6-be382822264b",
-              "type": "basic.output",
-              "data": {
-                "name": "convst",
-                "pins": [
-                  {
-                    "index": "0",
-                    "name": "NULL",
-                    "value": "NULL"
-                  }
-                ],
-                "virtual": true
-              },
-              "position": {
-                "x": 1088,
-                "y": 0
-              }
-            },
-            {
-              "id": "ddee05a2-6998-5a3c-acc6-18827186f467",
-              "type": "basic.output",
-              "data": {
-                "name": "reset",
-                "pins": [
-                  {
-                    "index": "0",
-                    "name": "NULL",
-                    "value": "NULL"
-                  }
-                ],
-                "virtual": true
-              },
-              "position": {
-                "x": 1088,
-                "y": 64
-              }
-            },
-            {
-              "id": "11331cff-8fd0-5e60-9b05-42847d84fbb5",
-              "type": "basic.output",
-              "data": {
-                "name": "cs_n",
-                "pins": [
-                  {
-                    "index": "0",
-                    "name": "NULL",
-                    "value": "NULL"
-                  }
-                ],
-                "virtual": true
-              },
-              "position": {
-                "x": 1088,
-                "y": 128
-              }
-            },
-            {
-              "id": "ff46de12-f03f-54c2-8b6c-6f2742186af4",
-              "type": "basic.output",
-              "data": {
-                "name": "sclk",
-                "pins": [
-                  {
-                    "index": "0",
-                    "name": "NULL",
-                    "value": "NULL"
-                  }
-                ],
-                "virtual": true
-              },
-              "position": {
-                "x": 1088,
-                "y": 192
-              }
-            },
-            {
-              "id": "c76af250-7f1f-52f6-9010-2e91088ee580",
+              "id": "56f261de-11b1-54da-b84e-d77a444a63ad",
               "type": "basic.output",
               "data": {
                 "name": "valores",
@@ -2768,11 +2550,11 @@
               },
               "position": {
                 "x": 1088,
-                "y": 256
+                "y": 0
               }
             },
             {
-              "id": "c59cb9c3-421a-507d-89f8-1b531af0ed48",
+              "id": "50c6339a-a103-5e7d-bec6-89a82ae02f7b",
               "type": "basic.output",
               "data": {
                 "name": "nueva",
@@ -2787,15 +2569,15 @@
               },
               "position": {
                 "x": 1088,
-                "y": 320
+                "y": 64
               }
             },
             {
-              "id": "a2b8573b-d330-5010-acb6-f3388fb8056b",
+              "id": "665c0917-71c4-5bfe-a48b-c74386e989ec",
               "type": "basic.constant",
               "data": {
-                "name": "CLK_DIV",
-                "value": "3",
+                "name": "PERIODO",
+                "value": "1200",
                 "local": false
               },
               "position": {
@@ -2804,20 +2586,7 @@
               }
             },
             {
-              "id": "90a489d9-9c96-53e1-a4fd-bc07d114fd4f",
-              "type": "basic.constant",
-              "data": {
-                "name": "PERIODO",
-                "value": "1200",
-                "local": false
-              },
-              "position": {
-                "x": 456,
-                "y": -168
-              }
-            },
-            {
-              "id": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
+              "id": "5e9703e5-7ac7-512e-87fd-f1e8ecad200c",
               "type": "basic.code",
               "data": {
                 "ports": {
@@ -2826,28 +2595,17 @@
                       "name": "clk"
                     },
                     {
-                      "name": "douta"
+                      "name": "ain_p",
+                      "range": "[1:0]",
+                      "size": 2
                     },
                     {
-                      "name": "doutb"
-                    },
-                    {
-                      "name": "busy"
+                      "name": "ain_n",
+                      "range": "[1:0]",
+                      "size": 2
                     }
                   ],
                   "out": [
-                    {
-                      "name": "convst"
-                    },
-                    {
-                      "name": "reset"
-                    },
-                    {
-                      "name": "cs_n"
-                    },
-                    {
-                      "name": "sclk"
-                    },
                     {
                       "name": "valores",
                       "range": "[127:0]",
@@ -2860,13 +2618,10 @@
                 },
                 "params": [
                   {
-                    "name": "CLK_DIV"
-                  },
-                  {
                     "name": "PERIODO"
                   }
                 ],
-                "code": "// Copia de rtl/blocks/adc_ad7606.v: el .v manda (si cambia, correr tools/generar_icestudio.py)\nreg convst_q = 1;\nassign convst = convst_q;\nreg reset_q = 1;\nassign reset = reset_q;\nreg cs_n_q = 1;\nassign cs_n = cs_n_q;\nreg sclk_q = 1;\nassign sclk = sclk_q;\nreg [127:0] valores_q = 0;\nassign valores = valores_q;\nreg nueva_q = 0;\nassign nueva = nueva_q;\n    localparam RST = 0, PAUSA = 1, CONV = 2, ESP_ALTO = 3, ESP_BAJO = 4, LEER = 5, FIN = 6;\n    reg [2:0]  estado  = RST;\n    reg [10:0] t       = 0;     // cuenta el periodo de muestreo\n    reg [3:0]  div     = 0;\n    reg [6:0]  bit_cnt = 0;\n    reg [63:0] sa = 0, sb = 0;\n    reg [1:0]  busy_s  = 0;     // sincronizar BUSY con nuestro reloj\n\n    always @(posedge clk) begin\n        busy_s <= {busy_s[0], busy};\n        nueva_q  <= 0;\n        t      <= (t == PERIODO - 1) ? 0 : t + 1;\n        case (estado)\n            RST:      if (t == 15) begin reset_q <= 0; estado <= PAUSA; end\n            PAUSA:    if (t == PERIODO - 1) begin convst_q <= 0; estado <= CONV; end\n            CONV:     begin convst_q <= 1; estado <= ESP_ALTO; end   // 83 ns en bajo (minimo 25 ns)\n            ESP_ALTO: if (busy_s[1]) estado <= ESP_BAJO;\n            ESP_BAJO: if (!busy_s[1]) begin cs_n_q <= 0; div <= 0; bit_cnt <= 0; estado <= LEER; end\n            LEER: begin\n                if (div == CLK_DIV - 1) begin\n                    div <= 0;\n                    if (sclk_q) sclk_q <= 0;                 // bajada\n                    else begin                           // leer justo antes de la subida\n                        sa <= {sa[62:0], douta};\n                        sb <= {sb[62:0], doutb};\n                        sclk_q <= 1;\n                        bit_cnt <= bit_cnt + 1;\n                        if (bit_cnt == 63) estado <= FIN;\n                    end\n                end else div <= div + 1;\n            end\n            FIN: begin\n                cs_n_q    <= 1;\n                valores_q <= {sb[15:0], sb[31:16], sb[47:32], sb[63:48],\n                            sa[15:0], sa[31:16], sa[47:32], sa[63:48]};\n                nueva_q   <= 1;\n                estado  <= PAUSA;\n            end\n        endcase\n    end"
+                "code": "// Copia de rtl/blocks/adc_xadc.v: el .v manda (si cambia, correr tools/generar_icestudio.py)\nreg [127:0] valores_q = 0;\nassign valores = valores_q;\nreg nueva_q = 0;\nassign nueva = nueva_q;\n    (* keep *) IBUF pad_p0 (.I(ain_p[0]), .O());\n    (* keep *) IBUF pad_n0 (.I(ain_n[0]), .O());\n    (* keep *) IBUF pad_p1 (.I(ain_p[1]), .O());\n    (* keep *) IBUF pad_n1 (.I(ain_n[1]), .O());\n\n    wire        eos, drdy;\n    wire [15:0] dato;                   // resultado de 12 bits en [15:4]\n    reg         den = 0;\n    reg  [6:0]  dir = 7'h14;            // registro que se lee: 0x14 = VAUX4, 0x1C = VAUX12\n    XADC #(.INIT_40(16'h0000),          // sin promedio interno, entradas unipolares\n           .INIT_41(16'h21AF),          // secuencia continua, calibracion aplicada, alarmas apagadas\n           .INIT_42(16'h0200),          // reloj del ADC = clk / 2\n           .INIT_48(16'h0000),          // la secuencia: ningun canal interno...\n           .INIT_49(16'h1010),          // ...solo VAUX4 y VAUX12\n           .INIT_4F(16'h1010))          // adquisicion larga en los dos (menos mezcla entre canales)\n        u_xadc (.DCLK(clk), .DADDR(dir), .DEN(den), .DI(16'd0), .DWE(1'b0), .DO(dato), .DRDY(drdy),\n                .EOS(eos), .RESET(1'b0), .CONVST(1'b0), .CONVSTCLK(1'b0),\n                .VP(1'b0), .VN(1'b0), .VAUXP(16'd0), .VAUXN(16'd0),\n                .EOC(), .BUSY(), .CHANNEL(), .ALM(), .OT(), .MUXADDR(),\n                .JTAGBUSY(), .JTAGLOCKED(), .JTAGMODIFIED());\n\n    function [15:0] a_codigo(input [13:0] suma);           // suma * 85 / 64, redondeado\n        reg [21:0] x5, x85;\n        begin\n            x5  = suma + {suma, 2'b00};\n            x85 = x5 + {x5, 4'b0000} + 22'd32;\n            a_codigo = x85[21:6];\n        end\n    endfunction\n\n    localparam ESPERA = 0, LEE_0 = 1, PIDE_1 = 2, LEE_1 = 3;\n    reg [1:0]  estado = ESPERA;\n    reg [10:0] t      = 0;              // cuenta el periodo de muestreo\n    reg [2:0]  n      = 0;              // parejas juntadas en este periodo (0 a 4)\n    reg [13:0] suma_0 = 0, suma_1 = 0;  // 4 x 4095 = 16 380\n\n    always @(posedge clk) begin\n        nueva_q <= 0;\n        den   <= 0;\n        t     <= (t == PERIODO - 1) ? 0 : t + 1;\n        case (estado)\n            ESPERA: if (eos && n < 4) begin dir <= 7'h14; den <= 1; estado <= LEE_0; end\n            LEE_0:  if (drdy) begin suma_0 <= suma_0 + dato[15:4]; dir <= 7'h1C; estado <= PIDE_1; end\n            PIDE_1: begin den <= 1; estado <= LEE_1; end   // un ciclo despues: DRDY ya bajo\n            LEE_1:  if (drdy) begin suma_1 <= suma_1 + dato[15:4]; n <= n + 1; estado <= ESPERA; end\n        endcase\n        if (t == PERIODO - 1) begin                        // fin del periodo: sacar y empezar de nuevo\n            if (n == 4) begin\n                valores_q <= {96'd0, a_codigo(suma_1), a_codigo(suma_0)};\n                nueva_q   <= 1;\n            end\n            n <= 0; suma_0 <= 0; suma_1 <= 0; estado <= ESPERA;\n        end\n    end"
               },
               "position": {
                 "x": 256,
@@ -2881,122 +2636,64 @@
           "wires": [
             {
               "source": {
-                "block": "566b0569-97f8-506a-89ef-2cf3012670a2",
+                "block": "02abc140-9f7a-5b46-9a88-55fd094c5a2b",
                 "port": "out"
               },
               "target": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
+                "block": "5e9703e5-7ac7-512e-87fd-f1e8ecad200c",
                 "port": "clk"
               }
             },
             {
               "source": {
-                "block": "308b2243-069e-53ff-b70f-d5ac3727c333",
+                "block": "004e35a6-63be-54ae-ae2f-619fdf3cc3be",
                 "port": "out"
               },
               "target": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
-                "port": "douta"
-              }
+                "block": "5e9703e5-7ac7-512e-87fd-f1e8ecad200c",
+                "port": "ain_p"
+              },
+              "size": 2
             },
             {
               "source": {
-                "block": "1d882212-d025-562f-8c36-c29030a6c48f",
+                "block": "da90d015-70cb-5b56-b472-8c127411456e",
                 "port": "out"
               },
               "target": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
-                "port": "doutb"
-              }
-            },
-            {
-              "source": {
-                "block": "90518446-fcc3-5d95-9fa9-199e01d52ecf",
-                "port": "out"
+                "block": "5e9703e5-7ac7-512e-87fd-f1e8ecad200c",
+                "port": "ain_n"
               },
-              "target": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
-                "port": "busy"
-              }
+              "size": 2
             },
             {
               "source": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
-                "port": "convst"
-              },
-              "target": {
-                "block": "68f8fff5-6dec-5260-8aa6-be382822264b",
-                "port": "in"
-              }
-            },
-            {
-              "source": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
-                "port": "reset"
-              },
-              "target": {
-                "block": "ddee05a2-6998-5a3c-acc6-18827186f467",
-                "port": "in"
-              }
-            },
-            {
-              "source": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
-                "port": "cs_n"
-              },
-              "target": {
-                "block": "11331cff-8fd0-5e60-9b05-42847d84fbb5",
-                "port": "in"
-              }
-            },
-            {
-              "source": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
-                "port": "sclk"
-              },
-              "target": {
-                "block": "ff46de12-f03f-54c2-8b6c-6f2742186af4",
-                "port": "in"
-              }
-            },
-            {
-              "source": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
+                "block": "5e9703e5-7ac7-512e-87fd-f1e8ecad200c",
                 "port": "valores"
               },
               "target": {
-                "block": "c76af250-7f1f-52f6-9010-2e91088ee580",
+                "block": "56f261de-11b1-54da-b84e-d77a444a63ad",
                 "port": "in"
               },
               "size": 128
             },
             {
               "source": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
+                "block": "5e9703e5-7ac7-512e-87fd-f1e8ecad200c",
                 "port": "nueva"
               },
               "target": {
-                "block": "c59cb9c3-421a-507d-89f8-1b531af0ed48",
+                "block": "50c6339a-a103-5e7d-bec6-89a82ae02f7b",
                 "port": "in"
               }
             },
             {
               "source": {
-                "block": "a2b8573b-d330-5010-acb6-f3388fb8056b",
+                "block": "665c0917-71c4-5bfe-a48b-c74386e989ec",
                 "port": "constant-out"
               },
               "target": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
-                "port": "CLK_DIV"
-              }
-            },
-            {
-              "source": {
-                "block": "90a489d9-9c96-53e1-a4fd-bc07d114fd4f",
-                "port": "constant-out"
-              },
-              "target": {
-                "block": "66ace44c-72b3-5c79-9146-a9591c2c3e9e",
+                "block": "5e9703e5-7ac7-512e-87fd-f1e8ecad200c",
                 "port": "PERIODO"
               }
             }

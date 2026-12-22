@@ -3,10 +3,10 @@
 // diagrama la salida 2 va por sigma-delta), BUILD_ID (0x1B = la huella) y una direccion que no existe.
 // Correr (desde la carpeta del repo, con OSS CAD Suite):
 //   python pipeline/generar_verilog.py ejemplos/escalones.json -o build_top.v
-//   iverilog -g2012 -o sim_regs sim/tb_regs.v build_top.v rtl/blocks/*.v && vvp sim_regs
+//   iverilog -g2012 -o sim_regs sim/tb_regs.v sim/modelo_xadc.v build_top.v rtl/blocks/*.v && vvp sim_regs
 // En Windows el * puede no expandirse. La ventana de OSS CAD Suite es cmd: escribe primero
 // powershell (hereda el PATH de OSS CAD Suite) y despues:
-//   iverilog -g2012 -o sim_regs sim/tb_regs.v build_top.v (Get-ChildItem rtl/blocks/*.v | Resolve-Path -Relative)
+//   iverilog -g2012 -o sim_regs sim/tb_regs.v sim/modelo_xadc.v build_top.v (Get-ChildItem rtl/blocks/*.v | Resolve-Path -Relative)
 //   vvp sim_regs
 // Listo cuando imprime "TODO OK".
 // HUELLA: el generador la escribe en la consola ("huella (registro 0x1B): 0x...."). Si cambias
@@ -19,7 +19,7 @@ module tb_regs;
     reg clk = 0; always #41.67 clk = ~clk;      // 12 MHz
     reg rx = 1; wire tx;
     top dut (.clk(clk), .uart_rx_pin(rx), .uart_tx_pin(tx),
-             .adc_douta(1'b0), .adc_doutb(1'b0), .adc_busy(1'b0),
+             .ain_p(2'b00), .ain_n(2'b00),
              .pi_sck(1'b0), .pi_cs_n(1'b1), .pi_mosi(1'b0));
 
     localparam BIT = 8680;                       // 115200 baudios

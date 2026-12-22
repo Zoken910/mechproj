@@ -20,8 +20,9 @@ UI_BLOCKS = {
     # ---------------- sources
     "adc_in": {
         "label": "ADC input", "group": "Sources", "node_type": "input", "color": SOURCE,
-        "ranges": {"canal": (0, 7, 1)},
-        "help": "One of the 8 SMA inputs (AD7606), canal 0..7.",
+        "ranges": {"canal": (0, 1, 1)},
+        "help": "Analog input of the FPGA's own ADC: canal 0 = DIP 15, canal 1 = DIP 16. 0 to 3.3 V only "
+                "(never negative): 0 V = 512, 3.3 V = 849.",
     },
     "spi_in": {
         "label": "Pi input (SPI)", "group": "Sources", "node_type": "input", "color": SOURCE,

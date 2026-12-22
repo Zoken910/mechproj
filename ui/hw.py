@@ -7,7 +7,8 @@ this one. Set the environment variable MECHPROJ to use another copy of the repo.
   generate(backend_cfg)   -> (top.v text, None) or (None, the generator's error message as it is)
   huella(backend_cfg)     generar_verilog.huella() if it exists, else the UI's copy of the formula
   hardware_files(...)     top.v, cmod_a7.xdc, apio.ini, blocks.cir, backend_config.json
-  apio_*                  compile on this computer with apio (like hacer_bit.py), in the background
+  toolchain_status(), start_build()   compile on this computer with pipeline/openxc7.py (like
+                          hacer_bit.py), in the background
 """
 import importlib.util
 import io
@@ -93,7 +94,9 @@ def huella_source():
 
 # ------------------------------------------------------------------ hardware files
 
-APIO_INI = """[env:default]
+APIO_INI = """; NOTE: apio does not connect the analog pins of the XADC (docs/xadc.md in the repo). For a design that
+; reads the ADC use the UI's "Compile" button or hacer_bit.py; this project is for lint and simulation.
+[env:default]
 board = cmod-a7-35t
 top-module = top
 constraint-file = cmod_a7.xdc
@@ -129,7 +132,7 @@ def _blocks_needed(top_v):
 
 
 def hardware_files(backend_cfg, top_v):
-    """Everything the apio project and the professor's list need, as {name: text}."""
+    """Everything the build and the professor's list need, as {name: text}."""
     xdc = (REPO / "rtl" / "cmod_a7.xdc").read_text()
     files = {"top.v": top_v, "cmod_a7.xdc": xdc, "apio.ini": APIO_INI,
              "blocks.cir": netlist(backend_cfg),
@@ -139,7 +142,7 @@ def hardware_files(backend_cfg, top_v):
 
 
 def zip_files(files, folder):
-    """ZIP with one folder ready for 'apio build' (block modules next to top.v)."""
+    """ZIP with one folder (block modules next to top.v)."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for name, text in files.items():
@@ -191,77 +194,46 @@ def netlist(cfg):
     return "\n".join(out + ["", ".END", ""])
 
 
-# ------------------------------------------------------------------ apio build on this computer
+# ------------------------------------------------------------------ build on this computer
 
-APIO_DIR = HERE / "build_apio"          # one folder per project: ui/build_apio/<name>/ (git ignores it)
-
-
-def apio_command():
-    """apio of this Python environment (.venv) first, then the PATH."""
-    here = Path(sys.executable).parent / "apio"
-    if here.is_file():
-        return [str(here)]
-    found = shutil.which("apio")
-    return [found] if found else None
+BUILD_DIR = HERE / "build_local"        # one folder per project: ui/build_local/<name>/ (git ignores it)
 
 
-def apio_status():
-    """(True, version text) or (False, what is missing)."""
-    cmd = apio_command()
-    if cmd is None:
-        return False, "apio is not installed in this Python environment"
-    packages = Path.home() / ".apio" / "packages"
-    missing = [p for p in ("oss-cad-suite", "openxc7") if not (packages / p).is_dir()]
-    if missing:
-        return False, f"apio is installed but its tools are missing ({', '.join(missing)})"
+def _openxc7():
+    """pipeline/openxc7.py: yosys + openXC7 and the analog pins of the XADC (one flow for the UI,
+    hacer_bit.py and build.py)."""
+    folder = str(REPO / "pipeline")
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    import openxc7
+    return openxc7
+
+
+def toolchain_status():
+    """(True, where it is) or (False, what is missing)."""
     try:
-        out = subprocess.run(cmd + ["--version"], capture_output=True, text=True, timeout=30)
-        return True, out.stdout.strip() or "apio"
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return False, f"apio does not start: {exc}"
+        tools, missing = _openxc7().buscar()
+    except ImportError as exc:
+        return False, f"pipeline/openxc7.py does not load: {exc}"
+    return (True, f"openXC7 in {tools['raiz']}") if tools else (False, missing)
 
 
-def write_project(files, name):
-    """Write the apio project to build_apio/<name>/ (old build removed). Returns the folder."""
-    folder = APIO_DIR / name
-    if folder.exists():
-        shutil.rmtree(folder)
-    folder.mkdir(parents=True)
-    for fname, text in files.items():
-        if fname.endswith(".json") or fname.endswith(".cir"):
-            continue                              # apio only needs the Verilog, the XDC and apio.ini
-        (folder / fname.replace("rtl_blocks/", "")).write_text(text, newline="\n")
-    return folder
+def run_build(files, name, log=print):
+    """Compiles the hardware files of hardware_files() in ui/build_local/<name>/."""
+    sources = {k.replace("rtl_blocks/", ""): v for k, v in files.items() if k.endswith(".v")}
+    res = _openxc7().compilar(sources, files["cmod_a7.xdc"], BUILD_DIR / name, log)
+    if not res["ok"]:
+        log(f"ERROR: {res['mensaje']}")
+        return {"ok": False, "seconds": res["segundos"]}
+    return {"ok": True, "seconds": res["segundos"], "bit": str(res["bit"]),
+            "fmax": {"clk": round(res["fmax"], 1)} if res["fmax"] else {}}
 
 
-def run_apio(folder, log=print):
-    cmd = apio_command()
-    start = time.time()
-    env = {**os.environ, "YOSYS_MAX_THREADS": "1", "PYTHONUNBUFFERED": "1"}   # same as hacer_bit.py
-    proc = subprocess.Popen(cmd + ["build"], cwd=folder, env=env, text=True,
-                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    for line in proc.stdout:
-        log(line.rstrip())
-    proc.wait()
-    bit = folder / "_build" / "default" / "hardware.bit"
-    result = {"ok": proc.returncode == 0 and bit.is_file(), "seconds": round(time.time() - start, 1)}
-    if bit.is_file():
-        result["bit"] = str(bit)
-    report = folder / "_build" / "default" / "hardware.pnr"
-    if report.is_file():
-        try:
-            r = json.loads(report.read_text())
-            result["fmax"] = {k: round(v["achieved"], 1) for k, v in r.get("fmax", {}).items()}
-        except (ValueError, KeyError, TypeError):
-            pass
-    return result
-
-
-# apio runs in a background thread: a Streamlit rerun must not stop a build that is half done.
+# The build runs in a background thread: a Streamlit rerun must not stop a build that is half done.
 JOBS = {}
 
 
-def start_apio(files, name, build_id):
+def start_build(files, name, build_id):
     job = JOBS.get(name)
     if job and not job["done"]:
         return job
@@ -270,7 +242,7 @@ def start_apio(files, name, build_id):
 
     def work():
         try:
-            job["result"] = run_apio(write_project(files, name), job["lines"].append)
+            job["result"] = run_build(files, name, job["lines"].append)
         except Exception as exc:
             job["lines"].append(f"ERROR: {type(exc).__name__}: {exc}")
             job["result"] = {"ok": False, "seconds": round(time.time() - job["started"], 1)}

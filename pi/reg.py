@@ -9,7 +9,7 @@ Uso (desde la carpeta del repo):
     python3 pi/reg.py W GEN_FREQ 1398 R BUILD_ID     # varias en una linea, en orden
     python3 pi/reg.py todo                           # todos los registros
     python3 pi/reg.py --puerto COM5 R ID             # puerto a mano (si no, busca la CMOD sola)
-    python3 pi/reg.py --rango 10 R ADC0              # voltios del ADC con el AD7606 en +-10 V
+    python3 pi/reg.py R ADC0 R ADC1                  # voltios en DIP 15 y DIP 16 (ADC2 a ADC7 son siempre 0)
 Sin --puerto prueba los puertos FTDI de la CMOD y usa el que contesta ID = 0xA7A7.
 (Reemplaza a test.py, que usa 0x00/0x01 como comandos en vez de 'R'/'W' y nunca recibe respuesta.)
 """
@@ -80,12 +80,12 @@ def direccion(texto):
         sys.exit(f"ERROR: no conozco el registro {texto}. Hay: {', '.join(REG)} (o una direccion como 0x1B)")
 
 
-def mostrar(addr, v, rango):
+def mostrar(addr, v):
     nombre = NOMBRE.get(addr, "?")
     extra = ""
     if 0x10 <= addr <= 0x17:                           # ADC: 16 bits con signo
         c = v - 65536 if v & 0x8000 else v
-        extra = f"  -> {c:+6d} = {c * rango / 32768:+.3f} V (rango +-{rango:g} V)"
+        extra = f"  -> {c:+6d} = {c * 5 / 32768:+.3f} V"
     elif addr in (0x18, 0x19, 0x02, 0x03):
         extra = f"  -> {v * 3.3 / 4095:.3f} V en el DAC"
     elif v == 0xDEAD:
@@ -94,11 +94,9 @@ def mostrar(addr, v, rango):
 
 
 def main(args):
-    puerto, rango = None, 5.0
+    puerto = None
     if "--puerto" in args:
         i = args.index("--puerto"); puerto = args[i + 1]; del args[i:i + 2]
-    if "--rango" in args:
-        i = args.index("--rango"); rango = float(args[i + 1]); del args[i:i + 2]
     if not args:
         print(__doc__)
         return 1
@@ -106,14 +104,14 @@ def main(args):
     print(f"Puerto {s.port}: ID = 0xA7A7")
     if args == ["todo"]:
         for addr in list(range(0x00, 0x0E)) + list(range(0x10, 0x1E)):
-            mostrar(addr, leer(s, addr), rango)
+            mostrar(addr, leer(s, addr))
         return 0
     errores = 0
     while args:
         op = args.pop(0).upper()
         if op == "R" and args:
             addr = direccion(args.pop(0))
-            mostrar(addr, leer(s, addr), rango)
+            mostrar(addr, leer(s, addr))
         elif op == "W" and len(args) >= 2:
             addr, valor = direccion(args.pop(0)), int(args.pop(0), 0) & 0xFFFF
             escribir(s, addr, valor)

@@ -38,7 +38,7 @@ NS = uuid.UUID("5d0c8f4e-1b7a-4e5b-9c3d-7a2f1e6b8c90")     # ids fijos: el mismo
 PLACA = "alhambra-ii"
 AUTOR = "Mechproj"
 # los modulos que usa el top (un bloque cada uno) y los submodulos que van dentro de su bloque
-MODULOS = ["uart_rx", "uart_tx", "uart_parser", "registros", "adc_ad7606", "dac_pmodda2", "sigma_delta",
+MODULOS = ["uart_rx", "uart_tx", "uart_parser", "registros", "adc_xadc", "dac_pmodda2", "sigma_delta",
            "spi_stream", "filtro_media", "control_pid", "sig_gen", "combinar"]
 SUBMODULOS = {"sigma_delta": ["v_fpga_fpt2p16_2o_sdm"], "combinar": ["signalcombiner"],
               "sig_gen": ["signalgenerator", "urandgenerator"]}
@@ -355,18 +355,15 @@ def sistema(bloques, mods, huella):
            "Las entradas y salidas son virtuales (los pines de verdad estan en rtl/cmod_a7.xdc). La placa "
            "de Icestudio es la Alhambra II porque la CMOD A7 no esta en Icestudio: la FPGA se compila con "
            "build.sh o hacer_bit.py.", 0, -384, 1152, 256)
-    d.nota("cadena", "### Cadena (la arma la UI)\n\nAqui la de ejemplos/velocidad.json: canal 0 del ADC -> "
+    d.nota("cadena", "### Cadena (la arma la UI)\n\nAqui la de ejemplos/velocidad.json: canal 0 del ADC (DIP 15) -> "
            "filtro_media -> control_pid -> salida 1; el filtro sale tambien por la salida 2 (osciloscopio). "
            "Los bloques de codigo chicos son los assign de top_template.v.", 1408, 416, 1216, 192)
     # pines de la CMOD
     clk = d.entrada("clk", 1, 0, 0)
     rx_pin = d.entrada("uart_rx_pin", 1, 0, 192)
-    douta, doutb, busy = (d.entrada(n, 1, 0, y) for n, y in (("adc_douta", 704), ("adc_doutb", 768),
-                                                               ("adc_busy", 832)))
+    ain_p, ain_n = (d.entrada(n, 2, 0, y) for n, y in (("ain_p", 704), ("ain_n", 768)))    # DIP 15 y DIP 16
     sck, cs_n, mosi = (d.entrada(n, 1, 0, y) for n, y in (("pi_sck", 1472), ("pi_cs_n", 1536), ("pi_mosi", 1600)))
     tx_pin = d.salida("uart_tx_pin", 1, 832, 448)
-    adc_pin = {p: d.salida("adc_" + p, 1, 608, y) for p, y in (("convst", 672), ("reset", 736), ("cs_n", 800),
-                                                                ("sclk", 864))}
     dac_pin = {p: d.salida("dac_" + p, 1, 3904, y) for p, y in (("sync_n", 448), ("sclk", 512), ("dina", 576),
                                                                  ("dinb", 640))}
     sd_pin = [d.salida("sd_out0", 1, 3904, 736), d.salida("sd_out1", 1, 3904, 864)]
@@ -374,7 +371,7 @@ def sistema(bloques, mods, huella):
     led_pin = [d.salida("led0", 1, 1920, 0), d.salida("led1", 1, 1920, 64)]
     # los bloques de rtl/blocks/
     rx = b("uart_rx", "u_rx", 256, 160)
-    adc = b("adc_ad7606", "u_adc", 256, 640)
+    adc = b("adc_xadc", "u_adc", 256, 640)
     parser = b("uart_parser", "u_parser", 576, 96)
     tx = b("uart_tx", "u_tx", 576, 416)
     reg = b("registros", "u_registros", 1024, 64)
@@ -436,11 +433,8 @@ def sistema(bloques, mods, huella):
     for p in ("escribir", "dir", "dato_w"):
         c(parser, p, reg, p)
     c(reg, "dato_r", parser, "dato_r")
-    c(douta, "out", adc, "douta")                         # ADC
-    c(doutb, "out", adc, "doutb")
-    c(busy, "out", adc, "busy")
-    for p, pin in adc_pin.items():
-        c(adc, p, pin, "in")
+    c(ain_p, "out", adc, "ain_p")                         # ADC integrado (XADC)
+    c(ain_n, "out", adc, "ain_n")
     for blk in (reg, ent, trama):
         c(adc, "valores", blk, "adc")
     c(adc, "nueva", filt, "muestra")

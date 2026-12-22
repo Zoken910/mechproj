@@ -2,6 +2,8 @@
 
 Contrato entre la FPGA (`rtl/blocks/registros.v`) y la Pi (`fpga_io.py`, la UI de Patricio).
 Actualizado el 17.11.2026: **nuevos 0x0C (KI) y 0x0D (KD)** para el PID. Todo lo demás no cambia.
+Actualizado el 22.12.2026: el ADC es el integrado de la FPGA (`docs/xadc.md`). Las direcciones y la escala son las
+mismas, pero solo hay dos entradas: **0x12 a 0x17 leen siempre 0**.
 
 ## Protocolo
 
@@ -37,7 +39,9 @@ Actualizado el 17.11.2026: **nuevos 0x0C (KI) y 0x0D (KD)** para el PID. Todo lo
 | 0x0B | USR_P2 | W | 0 | Parámetro libre del bloque Verilog del usuario |
 | **0x0C** | **KI** | W | **0** | **Ganancia integral del PID**, por tick: 65536 = 1.0. Con el tick de 1 kHz: Ki [1/s] = KI × 0.0153 |
 | **0x0D** | **KD** | W | **0** | **Ganancia derivativa del PID**, por tick: 256 = 1.0. Con el tick de 1 kHz: Kd [s] = KD × 3.9 µs |
-| 0x10..0x17 | ADC_CH0..7 | R | — | Última lectura de cada entrada, 16 bits con signo |
+| 0x10 | ADC_CH0 | R | — | Entrada DIP 15: 16 bits con signo, voltios = valor × 5 / 32768 (0 a 3.3 V = 0 a 21 627) |
+| 0x11 | ADC_CH1 | R | — | Entrada DIP 16, igual |
+| 0x12..0x17 | ADC_CH2..7 | R | 0 | Sin entrada desde el 22.12.2026: siempre 0 |
 | 0x18 | DAC1_ACTUAL | R | — | Lo que sale de verdad por la salida 1 (12 bits) |
 | 0x19 | DAC2_ACTUAL | R | — | Lo que sale de verdad por la salida 2 |
 | 0x1A | SALIDAS_SD | R | — | bit 0 / bit 1 = salida 1 / 2 por sigma-delta |
@@ -58,7 +62,7 @@ KD = round(kd_segundos * 256000)     # Kd en segundos con el tick de 1 kHz: 0.01
 ```
 Máximos: KP 255.99, Ki 1000 /s, Kd 0.256 s.
 
-## Trama SPI (sin cambios)
+## Trama SPI (sin cambios; los canales 2 a 7 van en 0)
 
 12 palabras de 16 bits, la palabra 0 primero: `0xA5A5`, contador de muestras, ADC canal 0..7,
 DAC1, DAC2. La Pi también puede mandar `0x5A5A, valor0, valor1` en la misma transferencia

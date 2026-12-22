@@ -1,28 +1,28 @@
 // Prueba del sistema completo del Paso 9: top_template.v + la cadena de la demo de velocidad
 // (rtl/paso9/cadena_paso9.v) con el lazo cerrado sobre un motor DC simulado.
 //   "Pi" por UART -> uart parser -> register -> PID -> DAC1 (modelo DAC121S101) -> motor DC
-//   (modelo) -> sensor -> AD7606 (modelo) canal 0 -> filtro -> PID ... y la "Pi" mira por SPI.
+//   (modelo) -> sensor -> XADC (modelo) canal 0 -> filtro -> PID ... y la "Pi" mira por SPI.
 // Correr (tarda ~1 minuto: simula 0.15 s de tiempo real a 12 MHz con todo el top):
-//   iverilog -g2012 -o sim_paso9 sim/tb_paso9.v sim/modelo_ad7606.v sim/modelo_dac121s101.v \
+//   iverilog -g2012 -o sim_paso9 sim/tb_paso9.v sim/modelo_xadc.v sim/modelo_dac121s101.v \
 //            sim/modelo_motor_dc.v rtl/top_template.v rtl/paso9/cadena_paso9.v rtl/blocks/uart_rx.v \
-//            rtl/blocks/uart_tx.v rtl/blocks/uart_parser.v rtl/blocks/registros.v rtl/blocks/adc_ad7606.v \
+//            rtl/blocks/uart_tx.v rtl/blocks/uart_parser.v rtl/blocks/registros.v rtl/blocks/adc_xadc.v \
 //            rtl/blocks/dac_pmodda2.v rtl/blocks/spi_stream.v rtl/blocks/sigma_delta.v \
 //            rtl/blocks/v_fpga_fpt2p16_2o_sdm.v rtl/blocks/filtro_media.v rtl/blocks/control_pid.v && vvp sim_paso9
 // Listo cuando: imprime "PASO9 OK". Es lo mismo que hace pi/prueba_pid.py en la placa.
 // Motor del modelo con tau = 10 ms (para que la simulacion no tarde mucho); con el motor real
 // las ganancias seran otras: ver docs/paso9.md (como ajustar el PID).
+// El XADC solo lee de 0 a 3.3 V: aqui el motor gira siempre hacia adelante (setpoints de 512 a 849).
 `timescale 1ns/1ps
 module tb_paso9;
     reg clk = 0; always #41.667 clk = ~clk;          // 12 MHz
     localparam BIT_NS = 8680;                         // 115200 baudios
 
     reg  pi_tx = 1, sck = 0, cs_n = 1;
-    wire fpga_tx, miso, convst, adc_rst, adc_cs, adc_sclk, busy, douta, doutb;
+    wire fpga_tx, miso;
     wire dsync, dsclk, da, db;
     wire [1:0] sd, led;
     top dut (.clk(clk), .uart_rx_pin(pi_tx), .uart_tx_pin(fpga_tx),
-             .adc_convst(convst), .adc_reset(adc_rst), .adc_cs_n(adc_cs), .adc_sclk(adc_sclk),
-             .adc_douta(douta), .adc_doutb(doutb), .adc_busy(busy),
+             .ain_p(2'b00), .ain_n(2'b00),                    // los voltajes van al modelo del XADC
              .dac_sync_n(dsync), .dac_sclk(dsclk), .dac_dina(da), .dac_dinb(db), .sd_out(sd),
              .pi_sck(sck), .pi_cs_n(cs_n), .pi_mosi(1'b0), .pi_miso(miso), .led(led));
 
@@ -31,10 +31,11 @@ module tb_paso9;
     dac121s101_modelo #(.NOMBRE("DAC2")) dac2 (.sync_n(dsync), .sclk(dsclk), .din(db));
     wire [11:0] codigo_dac1 = dac1.codigo;
     wire [15:0] sensor;
-    motor_dc_modelo #(.TAU(0.01)) motor (.paso(convst), .codigo_dac(codigo_dac1), .codigo_adc(sensor));
-    // canal 0 = sensor de velocidad; los demas, valores fijos para ver que no se mezclan
-    ad7606_modelo adc (.convst(convst), .cs_n(adc_cs), .sclk(adc_sclk), .busy(busy), .douta(douta), .doutb(doutb),
-                       .canales({16'h7000, 16'h6000, 16'h5000, 16'h4000, 16'h3000, 16'h2000, 16'h1000, sensor}));
+    reg paso_motor = 0; always #50_000 paso_motor = ~paso_motor;                  // el motor avanza cada 100 us
+    motor_dc_modelo #(.TAU(0.01)) motor (.paso(paso_motor), .codigo_dac(codigo_dac1), .codigo_adc(sensor));
+    // canal 0 (DIP 15) = sensor de velocidad; canal 1 (DIP 16) = 0.625 V fijos para ver que no se mezclan
+    always @(sensor) dut.u_adc.u_xadc.v_dip15 = motor.v_sensor;
+    initial          dut.u_adc.u_xadc.v_dip16 = 0.625;
 
     // ---- la "Pi" por UART (igual que tb_paso7.v) ----
     task mandar(input [7:0] b); integer i; begin
@@ -116,18 +117,18 @@ module tb_paso9;
         if (error_abs > 3) begin $display("PASO9 MAL: el PI no llevo el error a 0"); errores = errores + 1; end
         comprobar(8'h0C, 16'd13107);
 
-        // 5) escalon del setpoint hacia abajo (el motor gira al reves)
-        escribir(8'h04, 16'd412);
+        // 5) escalon del setpoint hacia abajo (el motor frena)
+        escribir(8'h04, 16'd600);
         esperar_ms(50, 0);
-        medir_lazo(412);
-        $display("  setpoint 412 (al reves): medida %0d, error %0d", medida, error);
+        medir_lazo(600);
+        $display("  setpoint 600 (mas lento): medida %0d, error %0d", medida, error);
         if (error_abs > 3) begin $display("PASO9 MAL: no sigue el setpoint"); errores = errores + 1; end
 
-        // 6) la foto por SPI: A5A5, contador, canales fijos y lo que sale por el DAC1
+        // 6) la foto por SPI: A5A5, contador, canal 1 = 0.625 V = 16'h1000, canales 2 a 7 = 0 y DAC1
         leer_spi;
         $display("  SPI: palabra 0 = %h, contador = %0d, canal 1 = %h, DAC1 = %0d (modelo del DAC: %0d)",
                  foto[191:176], foto[175:160], foto[143:128], foto[31:16], codigo_dac1);
-        if (foto[191:176] !== 16'hA5A5 || foto[143:128] !== 16'h1000
+        if (foto[191:176] !== 16'hA5A5 || foto[143:128] < 16'h0FF8 || foto[143:128] > 16'h1008 || foto[127:32] !== 96'd0
             || ($signed(foto[159:144]) > $signed(sensor) + 128) || ($signed(foto[159:144]) + 128 < $signed(sensor))
             || (foto[31:16] > codigo_dac1 + 8) || (foto[31:16] + 8 < codigo_dac1)) begin
             $display("PASO9 MAL: la foto SPI no coincide"); errores = errores + 1;
@@ -140,7 +141,7 @@ module tb_paso9;
             $display("PASO9 MAL: apagado, DAC1 = %0d, LEDs = %b", codigo_dac1, led); errores = errores + 1;
         end
 
-        errores = errores + dac1.errores + dac2.errores;
+        errores = errores + dac1.errores + dac2.errores + dut.u_adc.u_xadc.errores;
         if (errores == 0) $display("PASO9 OK");
         else              $display("PASO9 MAL: %0d errores", errores);
         $finish;

@@ -1,5 +1,8 @@
 # Paso 9 después de la reunión del 17.11.2026
 
+> Desde el 22.12.2026 el ADC es el integrado de la FPGA y no el AD7606 (`docs/xadc.md`). Lo que cambia aquí ya está
+> corregido: la prueba en la placa y el sensor de velocidad.
+
 En la reunión el profe pidió estos bloques y cambios. Todo está simulado y sintetiza con yosys
 (`python tools/correr_pruebas.py --sintesis`: 15 testbenches y 6 síntesis, todo OK).
 
@@ -77,7 +80,7 @@ XADC, el divisor de reloj y el reset global; el ESP32 lo reemplaza la Pi (su pá
 | `signal` | seno contra `$sin` (error 3 de 65536), formas, escala, período, coseno, ruido, saturación | SIGNAL OK |
 | `combine` | casos de la guía + las dos correcciones | COMBINE OK |
 | `filtro` | arranque, escalón, promedio | FILTRO OK |
-| `paso9` | sistema completo: UART → PID → DAC → motor → AD7606 → filtro → PID, y la foto por SPI | PASO9 OK |
+| `paso9` | sistema completo: UART → PID → DAC → motor → ADC → filtro → PID, y la foto por SPI | PASO9 OK |
 | las de antes | top, adc, dac (CLK_DIV 1 y 3), io, spi, sigma-delta, paso7, pwm | todas OK |
 
 Síntesis con yosys (`synth_xilinx`, `check -assert`): top del paso 9 = 933 LUT, 1144 flip-flops,
@@ -117,7 +120,8 @@ Cómo ajustarlo con el motor real (`pi/prueba_pid.py --motor`):
    Cambiar el "apagado" a 2048 en el top solo ayuda después de cargar la FPGA.
 2. **Driver del motor:** ¿acepta voltajes negativos (gira en los dos sentidos)? Si no: `Y_MIN = 512`.
 3. **Sensor de velocidad:** voltaje proporcional a la velocidad (tacogenerador) en el canal 0, con
-   el rango del AD7606 (±5 V o ±10 V) elegido para que la velocidad máxima no sature. Un encoder
+   0 a 3.3 V como máximo y **nunca negativo** (DIP 15, `docs/xadc.md`): si a la velocidad máxima da más, un
+   divisor. Con la etapa de ±5 V del punto 1 el motor puede girar al revés y el sensor daría negativo. Un encoder
    necesitaría un bloque nuevo y pines (solo quedan los de reserva, DIP 7 a 10).
 4. **Signo del lazo:** más voltaje → más velocidad → más voltaje del sensor. Si el sensor está al
    revés, el lazo se va al máximo: cambiar los cables del sensor.
@@ -126,7 +130,7 @@ Cómo ajustarlo con el motor real (`pi/prueba_pid.py --motor`):
 
 1. Compilar: `python hacer_bit.py paso9` (laptop, deja `bits/paso9.bit`) o en la Pi
    `./build.sh rtl/top_template.v rtl/paso9/cadena_paso9.v rtl/blocks/*.v`.
-2. Sin motor: cable de la salida DAC1 a la entrada V1 del AD7606 y `python3 pi/prueba_pid.py`.
+2. Sin motor: cable de la salida DAC1 a DIP 15 y `python3 pi/prueba_pid.py`.
    Revisa que el P solo deja error y que el PI llega a 600, 700 y 800. Imprime `PID OK`.
 3. Con el motor: `python3 pi/prueba_pid.py --motor --kp 512 --ki 2621 --sp 600 712 512`.
 
@@ -138,7 +142,7 @@ Sale una versión cada noche (la del 17.11.2026 es la más nueva al escribir est
   (OSS CAD Suite solo sale para linux-arm64). La versión anterior queda en `~/oss-cad-suite.anterior`.
 - **Windows:** `powershell -ExecutionPolicy Bypass -File tools\actualizar_oss_cad_suite.ps1`
   (queda en `C:\oss-cad-suite`; después `. C:\oss-cad-suite\environment.ps1` en cada terminal).
-  Para `hacer_bit.py` (apio): `apio packages update`.
+  Para `hacer_bit.py`, además: `python tools/instalar_openxc7.py` (una vez; `docs/xadc.md`).
 - OSS CAD Suite **no trae** nextpnr-xilinx ni prjxray (openXC7): esos siguen como están.
   `build.sh` agrega `~/oss-cad-suite/bin` al PATH si no encuentra yosys (sin cambiar `python3`,
   que necesita `fasm2frames`) y anota las versiones usadas en `build/versiones.txt`.

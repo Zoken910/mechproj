@@ -5,12 +5,13 @@
 1. pipeline/generar_verilog.py turns the diagram (generator JSON, version 3) into top.v. If it refuses
    the diagram, ok is False and mensaje is its message, word for word.
 2. The bitstream is built with what this computer has, in this order:
-     - openXC7 (yosys + nextpnr-xilinx + fasm2frames + xc7frames2bit) through ./build.sh, as on the Pi;
-     - apio (pip install apio, then apio packages install), the same way hacer_bit.py does it.
+     - pipeline/openxc7.py (yosys + the openXC7 that tools/instalar_openxc7.py installs), as hacer_bit.py;
+     - an openXC7 built from source (the Pi), through ./build.sh.
+   Both connect the analog pins of the XADC (docs/xadc.md). apio alone does not, so it is not used here.
 3. openFPGALoader -b cmoda7_35t loads it into the FPGA (RAM: it is gone when the board loses power).
    On Windows openFPGALoader needs the WinUSB driver on the CMOD's "Interface 0" (Zadig). Without it the
    .bit is still built, and the message says where it is so it can be loaded from the Pi.
-Everything it writes goes to build/ui/ and build_apio/ui/ (both ignored by git).
+Everything it writes goes to build/ (ignored by git).
 From a terminal:  python pipeline/build.py ejemplos/prueba_sin_adc.json [--no-load]
 """
 import importlib.util
@@ -27,6 +28,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 if str(RAIZ / "pipeline") not in sys.path:
     sys.path.insert(0, str(RAIZ / "pipeline"))
 import generar_verilog                                         # noqa: E402
+import openxc7                                                 # noqa: E402
 
 BOARD = "cmoda7_35t"
 SALIDA = RAIZ / "build" / "ui"
@@ -34,7 +36,7 @@ WINDOWS = platform.system() == "Windows"
 
 
 def _hacer_bit():
-    """hacer_bit.py of the repo, for its block list (BLOQUES_JSON) and its apio.ini: one source of truth."""
+    """hacer_bit.py of the repo, for its block list (BLOQUES_JSON): one source of truth."""
     spec = importlib.util.spec_from_file_location("hacer_bit", RAIZ / "hacer_bit.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -70,49 +72,29 @@ def _tool(name):
     return None
 
 
-def _openxc7_ready():
-    """True if ./build.sh can run here (Linux / the Pi with openXC7 installed)."""
+def _build_sh_ready():
+    """True if ./build.sh can run here (Linux / the Pi with openXC7 built from source)."""
     chipdb = Path(os.environ.get("CHIPDB", str(Path.home() / "openxc7" / "chipdb" / "xc7a35tcpg236-1.bin")))
     tools = all(shutil.which(t) for t in ("nextpnr-xilinx", "fasm2frames", "xc7frames2bit"))
     return bool(not WINDOWS and shutil.which("bash") and tools and _tool("yosys")
                 and os.environ.get("PRJXRAY_DB_DIR") and chipdb.is_file())
 
 
-def _apio():
-    """How to call apio here, or None."""
-    found = shutil.which("apio")
-    if found:
-        return [found]
-    here = Path(sys.executable).parent / ("apio.exe" if WINDOWS else "apio")
-    if here.is_file():
-        return [str(here)]
-    if importlib.util.find_spec("apio") is not None:
-        return [sys.executable, "-m", "apio"]
-    return None
+def _build_with_openxc7(top_v, log):
+    sources = {"top_generado.v": top_v}
+    sources.update({Path(f).name: (RAIZ / f).read_text(encoding="utf-8") for f in _hacer_bit().BLOQUES_JSON})
+    r = openxc7.compilar(sources, (RAIZ / "rtl" / "cmod_a7.xdc").read_text(encoding="utf-8"),
+                         SALIDA / "openxc7", log)
+    if not r["ok"]:
+        log(f"ERROR: {r['mensaje']}")
+    return r["ok"], r.get("bit")
 
 
-def _build_openxc7(top_file, log):
+def _build_with_build_sh(top_file, log):
     files = [top_file.relative_to(RAIZ).as_posix(), *_hacer_bit().BLOQUES_JSON]
     code = _run(["bash", "build.sh", *files], log, cwd=RAIZ, env={**os.environ, "SIN_CARGAR": "1"})
     bit = RAIZ / "build" / "top.bit"
     return code == 0 and bit.is_file(), bit
-
-
-def _build_apio(top_v, log):
-    hb = _hacer_bit()
-    folder = RAIZ / "build_apio" / "ui"
-    if folder.exists():
-        shutil.rmtree(folder)
-    folder.mkdir(parents=True)
-    for f in hb.BLOQUES_JSON:
-        shutil.copy(RAIZ / f, folder / Path(f).name)
-    (folder / "top_generado.v").write_text(top_v, encoding="utf-8")
-    shutil.copy(RAIZ / "rtl" / "cmod_a7.xdc", folder / "pines.xdc")
-    (folder / "apio.ini").write_text(hb.APIO_INI)
-    env = {**os.environ, "YOSYS_MAX_THREADS": "1", "PYTHONUNBUFFERED": "1"}   # as hacer_bit.py
-    code = _run([*_apio(), "build"], log, cwd=folder, env=env)
-    bits = sorted(folder.glob("_build/**/*.bit"))
-    return code == 0 and bool(bits), (bits[0] if bits else None)
 
 
 def _load(bit, log):
@@ -148,15 +130,16 @@ def construir_y_flashear(config, log=print, flashear=True):
     log(f"top.v: {top_v.count(chr(10))} lines, fingerprint 0x{build_id:04X} -> build/ui/top_generado.v")
 
     log("== 2/3 Bitstream ==")
-    if _openxc7_ready():
-        log("toolchain: openXC7 (./build.sh)")
-        ok, bit = _build_openxc7(top_file, log)
-    elif _apio():
-        log("toolchain: apio (as hacer_bit.py)")
-        ok, bit = _build_apio(top_v, log)
+    tools, missing = openxc7.buscar()
+    if tools:
+        log(f"toolchain: openXC7 in {tools['raiz']} (pipeline/openxc7.py)")
+        ok, bit = _build_with_openxc7(top_v, log)
+    elif _build_sh_ready():
+        log("toolchain: openXC7 built from source (./build.sh)")
+        ok, bit = _build_with_build_sh(top_file, log)
     else:
-        return fin(False, "No FPGA toolchain on this computer: install apio (pip install apio, then "
-                          "'apio packages install') or openXC7. The Verilog is in build/ui/top_generado.v.",
+        return fin(False, f"No FPGA toolchain that can build this here: {missing}. "
+                          "The Verilog is in build/ui/top_generado.v.",
                    build_id=build_id, top_v=top_v)
     if not ok:
         return fin(False, "The bitstream build failed: see the log above.", build_id=build_id, top_v=top_v)

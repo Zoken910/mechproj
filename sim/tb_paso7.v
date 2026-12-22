@@ -1,8 +1,9 @@
 // Prueba de top_paso7.v completo: la "Pi" escribe por UART y el DAC saca el valor.
 // Correr:
-//   iverilog -g2012 -o sim_paso7 sim/tb_paso7.v sim/modelo_dac121s101.v rtl/paso7/top_paso7.v rtl/blocks/uart_rx.v rtl/blocks/uart_tx.v rtl/blocks/regs_uart.v \
-//            rtl/blocks/uart_parser.v rtl/blocks/registros.v rtl/blocks/adc_ad7606.v rtl/blocks/dac_pmodda2.v && vvp sim_paso7
-// Listo cuando: imprime "PASO7 OK". Es lo mismo que hace pi/prueba_dac.py en la placa.
+//   iverilog -g2012 -o sim_paso7 sim/tb_paso7.v sim/modelo_xadc.v sim/modelo_dac121s101.v rtl/paso7/top_paso7.v rtl/blocks/uart_rx.v rtl/blocks/uart_tx.v rtl/blocks/regs_uart.v \
+//            rtl/blocks/uart_parser.v rtl/blocks/registros.v rtl/blocks/adc_xadc.v rtl/blocks/dac_pmodda2.v && vvp sim_paso7
+// Listo cuando: imprime "PASO7 OK". Es lo mismo que hace pi/prueba_dac.py --lazo en la placa: hay un
+// cable de DAC1 a DIP 15 y otro de DAC2 a DIP 16, y lo que sale por cada DAC se lee en 0x10 y 0x11.
 `timescale 1ns/1ps
 module tb_paso7;
     reg clk = 0; always #41.667 clk = ~clk;          // 12 MHz
@@ -12,11 +13,12 @@ module tb_paso7;
     wire fpga_tx, dsync, dsclk, da, db;
     wire [1:0] led;
     top dut (.clk(clk), .uart_rx_pin(pi_tx), .uart_tx_pin(fpga_tx),
-             .adc_convst(), .adc_reset(), .adc_cs_n(), .adc_sclk(),
-             .adc_douta(1'b0), .adc_doutb(1'b0), .adc_busy(1'b0),    // ADC sin conectar
+             .ain_p(2'b00), .ain_n(2'b00),                          // los voltajes van al modelo del XADC
              .dac_sync_n(dsync), .dac_sclk(dsclk), .dac_dina(da), .dac_dinb(db), .led(led));
     dac121s101_modelo #(.NOMBRE("DAC1")) dac1 (.sync_n(dsync), .sclk(dsclk), .din(da));
     dac121s101_modelo #(.NOMBRE("DAC2")) dac2 (.sync_n(dsync), .sclk(dsclk), .din(db));
+    always @(dac1.codigo) dut.u_adc.u_xadc.v_dip15 = dac1.codigo * 3.3 / 4096;      // cable DAC1 -> DIP 15
+    always @(dac2.codigo) dut.u_adc.u_xadc.v_dip16 = dac2.codigo * 3.3 / 4096;      // cable DAC2 -> DIP 16
 
     // ---- la "Pi" (igual que en tb_uart.v) ----
     task mandar(input [7:0] b); integer i; begin
@@ -50,6 +52,14 @@ module tb_paso7;
                      e1, e1 * 3.3 / 4096, e2, e2 * 3.3 / 4096, led);
     end endtask
 
+    task lazo(input [7:0] a, input [11:0] codigo); integer v, e; begin             // lo que lee el ADC
+        n = 0; mandar("R"); mandar(a); wait (n == 2);
+        v = $signed({resp[0], resp[1]}); e = $rtoi(codigo * 3.3 / 4096 / 5.0 * 32768);
+        if (v - e > 8 || e - v > 8) begin
+            $display("PASO7 MAL: R 0x%h -> %0d (esperado %0d)", a, v, e); errores = errores + 1;
+        end else $display("  ADC 0x%h = %0d = %0.3f V", a, v, v * 5.0 / 32768);
+    end endtask
+
     initial begin
         #20000;
         leer(8'h00, 16'hA7A7);
@@ -60,13 +70,14 @@ module tb_paso7;
         escribir(8'h01, 16'h0001);                    // habilitar salidas
         salida(12'hABC, 12'h123);
         leer(8'h18, 16'h0ABC); leer(8'h19, 16'h0123);
+        #250_000; lazo(8'h10, 12'hABC); lazo(8'h11, 12'h123); leer(8'h12, 16'h0000);   // DAC -> cable -> ADC
         escribir(8'h02, 16'd2048); escribir(8'h03, 16'd4095);
         salida(12'd2048, 12'd4095);                   // 1.65 V y 3.3 V
         escribir(8'h01, 16'h0003);                    // lazo cerrado sin cadena: 0 V
         salida(12'h000, 12'h000);
         escribir(8'h01, 16'h0000);
         salida(12'h000, 12'h000);
-        errores = errores + dac1.errores + dac2.errores;
+        errores = errores + dac1.errores + dac2.errores + dut.u_adc.u_xadc.errores;
         if (errores == 0) $display("PASO7 OK");
         else              $display("PASO7 MAL: %0d errores", errores);
         $finish;

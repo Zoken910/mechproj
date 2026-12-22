@@ -15,57 +15,23 @@
       {
         "id": "adc_ch0",
         "channel": 0,
-        "kind": "sma_adc",
-        "range_v": 10.0,
+        "kind": "xadc",
+        "dip_pin": 15,
+        "range_v": [
+          0.0,
+          3.3
+        ],
         "label": "free"
       },
       {
         "id": "adc_ch1",
         "channel": 1,
-        "kind": "sma_adc",
-        "range_v": 10.0,
-        "label": "free"
-      },
-      {
-        "id": "adc_ch2",
-        "channel": 2,
-        "kind": "sma_adc",
-        "range_v": 10.0,
-        "label": "free"
-      },
-      {
-        "id": "adc_ch3",
-        "channel": 3,
-        "kind": "sma_adc",
-        "range_v": 10.0,
-        "label": "free"
-      },
-      {
-        "id": "adc_ch4",
-        "channel": 4,
-        "kind": "sma_adc",
-        "range_v": 10.0,
-        "label": "free"
-      },
-      {
-        "id": "adc_ch5",
-        "channel": 5,
-        "kind": "sma_adc",
-        "range_v": 10.0,
-        "label": "free"
-      },
-      {
-        "id": "adc_ch6",
-        "channel": 6,
-        "kind": "sma_adc",
-        "range_v": 10.0,
-        "label": "free"
-      },
-      {
-        "id": "adc_ch7",
-        "channel": 7,
-        "kind": "sma_adc",
-        "range_v": 10.0,
+        "kind": "xadc",
+        "dip_pin": 16,
+        "range_v": [
+          0.0,
+          3.3
+        ],
         "label": "free"
       }
     ],

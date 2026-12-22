@@ -17,8 +17,7 @@
 module top (
     input  wire       clk,                                            // 12 MHz, L17
     input  wire       uart_rx_pin, output wire uart_tx_pin,           // ajustes (registros), ida y vuelta
-    output wire       adc_convst, adc_reset, adc_cs_n, adc_sclk,      // ADC AD7606 (8 entradas)
-    input  wire       adc_douta, adc_doutb, adc_busy,
+    input  wire [1:0] ain_p, ain_n,                                   // ADC integrado: DIP 15 y DIP 16, 0 a 3.3 V
     output wire       dac_sync_n, dac_sclk, dac_dina, dac_dinb,       // DAC PmodDA2 (salidas 1 y 2)
     output wire [1:0] sd_out,                                         // sigma-delta (salidas 1 y 2)
     input  wire       pi_sck, pi_cs_n, pi_mosi, output wire pi_miso,  // SPI rapido con la Pi
@@ -59,12 +58,12 @@ module top (
                            .gen_forma(gen_forma), .gen_freq(gen_freq), .gen_amp(gen_amp),
                            .gen_offset(gen_offset), .usr_p1(usr_p1), .usr_p2(usr_p2));
 
-    // ---- entradas analogicas (8 x SMA -> AD7606) ----
-    adc_ad7606 u_adc (.clk(clk), .convst(adc_convst), .reset(adc_reset), .cs_n(adc_cs_n),
-                      .sclk(adc_sclk), .douta(adc_douta), .doutb(adc_doutb), .busy(adc_busy),
-                      .valores(adc), .nueva(adc_nueva));
+    // ---- entradas analogicas: el ADC integrado de la FPGA (XADC, 22.12.2026; antes el AD7606) ----
+    // canal 0 = DIP 15, canal 1 = DIP 16, de 0 a 3.3 V. Los canales 2 a 7 valen 0 (0 V). Ver docs/xadc.md
+    adc_xadc u_adc (.clk(clk), .ain_p(ain_p), .ain_n(ain_n), .valores(adc), .nueva(adc_nueva));
 
-    // 16 bits con signo -> 10 bits sin signo para la cadena (0 = -rango, 512 = 0 V, 1023 = +rango)
+    // 16 bits con signo -> 10 bits sin signo para la cadena (la misma escala de +-5 V de siempre:
+    // 0 = -5 V, 512 = 0 V, 1023 = +5 V; el XADC solo da de 512 = 0 V a 849 = 3.3 V)
     wire [9:0] adc_ch0 = adc[ 15:  6] ^ 10'h200, adc_ch1 = adc[ 31: 22] ^ 10'h200,
                adc_ch2 = adc[ 47: 38] ^ 10'h200, adc_ch3 = adc[ 63: 54] ^ 10'h200,
                adc_ch4 = adc[ 79: 70] ^ 10'h200, adc_ch5 = adc[ 95: 86] ^ 10'h200,

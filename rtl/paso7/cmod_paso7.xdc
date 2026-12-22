@@ -9,21 +9,15 @@ set_property IOSTANDARD LVCMOS33 [get_ports uart_rx_pin]
 set_property PACKAGE_PIN J18 [get_ports uart_tx_pin]
 set_property IOSTANDARD LVCMOS33 [get_ports uart_tx_pin]
 
-# ADC AD7606 en el Pmod JA (1 a 4 salidas, 7 a 9 entradas)
-set_property PACKAGE_PIN G17 [get_ports adc_convst]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_convst]
-set_property PACKAGE_PIN G19 [get_ports adc_reset]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_reset]
-set_property PACKAGE_PIN N18 [get_ports adc_cs_n]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_cs_n]
-set_property PACKAGE_PIN L18 [get_ports adc_sclk]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_sclk]
-set_property PACKAGE_PIN H17 [get_ports adc_douta]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_douta]
-set_property PACKAGE_PIN H19 [get_ports adc_doutb]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_doutb]
-set_property PACKAGE_PIN J19 [get_ports adc_busy]
-set_property IOSTANDARD LVCMOS33 [get_ports adc_busy]
+# ADC integrado (XADC): canal 0 = DIP 15 (VAUX4), canal 1 = DIP 16 (VAUX12), de 0 a 3.3 V
+set_property PACKAGE_PIN G3 [get_ports {ain_p[0]}]
+set_property IOSTANDARD LVCMOS33 [get_ports {ain_p[0]}]
+set_property PACKAGE_PIN G2 [get_ports {ain_n[0]}]
+set_property IOSTANDARD LVCMOS33 [get_ports {ain_n[0]}]
+set_property PACKAGE_PIN H2 [get_ports {ain_p[1]}]
+set_property IOSTANDARD LVCMOS33 [get_ports {ain_p[1]}]
+set_property PACKAGE_PIN J2 [get_ports {ain_n[1]}]
+set_property IOSTANDARD LVCMOS33 [get_ports {ain_n[1]}]
 
 # PmodDA2 en los pines DIP 1 a 4, en el mismo orden que el conector del Pmod:
 #   Pmod 1 = SYNC -> DIP 1, Pmod 2 = DINA -> DIP 2, Pmod 3 = DINB -> DIP 3, Pmod 4 = SCLK -> DIP 4

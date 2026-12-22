@@ -20,7 +20,7 @@ generador de verdad.
   `filtro_media`, `combinar`, `control_pid`, `verilog_usuario`, `dac_out`, `sigma_delta_out`.
 - **JSON** (botón *Export generator JSON* o pestaña Build & Flash):
   `{"version": 3, "bloques": [{"id", "tipo", "canal"?, "params"?}], "conexiones": [{"de", "a": "bloque.entrada"}]}`.
-  - `canal` solo lo llevan `adc_in` (0..7), `spi_in` (0..1), `dac_out` y `sigma_delta_out` (1..2).
+  - `canal` solo lo llevan `adc_in` (0..1: DIP 15 y DIP 16, de 0 a 3.3 V), `spi_in` (0..1), `dac_out` y `sigma_delta_out` (1..2).
   - `params` solo lleva lo que usa el generador: `filtro_media {log2n}`,
     `combinar {op: suma|resta|producto}`, `control_pid {y_min: 0|512}`, `verilog_usuario {codigo}`.
   - Las entradas de un solo cable se llaman `x` (`"a": "mot.x"`). Las del PID son `setpoint` y
@@ -62,7 +62,7 @@ arranque. Si se mueven en el Dashboard, gana lo del Dashboard.
 
 ## Cargar el .bit en la placa (SRAM o Flash)
 
-Lo pidió el profe en la revisión antes del 30.11. En Build & Flash, después de "Compile with apio":
+Lo pidió el profe en la revisión antes del 30.11. En Build & Flash, después de "Compile":
 
 - **Where to:** *FPGA (SRAM)* (rápido, se borra al quitar la corriente) o *Flash* (más lento, se
   queda en la CMOD y arranca solo al conectarla).
@@ -79,7 +79,7 @@ Lo pidió el profe en la revisión antes del 30.11. En Build & Flash, después d
 | `app.py` | Las tres pestañas |
 | `editor.py`, `blocks.py` | Editor de bloques y paleta |
 | `config_export.py` | Contrato: catálogo, reglas, JSON versión 3, conversiones de registros, lectura de archivos viejos (schema 1.2) |
-| `hw.py` | Carga `pipeline/generar_verilog.py`, `huella()`, archivos de hardware (top.v, XDC, apio.ini, netlist) y compilación con apio |
+| `hw.py` | Carga `pipeline/generar_verilog.py`, `huella()`, archivos de hardware (top.v, XDC, apio.ini, netlist) y compilación con `pipeline/openxc7.py` (`docs/xadc.md`) |
 | `build_tab.py`, `dashboard.py` | Pestañas Build & Flash y Dashboard |
 | `backend.py`, `backend_stub.py` | UART y SPI con la FPGA (de verdad en la Pi, simulada en la Mac) |
 | `examples/` | Diagramas de la UI. En `examples/para_generador/` están los mismos en el JSON del generador |

@@ -23,6 +23,7 @@ Cambios respecto a la guia (10.3), por la reunion del 17.11 (docs/paso9.md):
   - filtro_media toma una muestra con 'muestra' (adc_nueva); sig_gen tiene forma de 3 bits (4 = ruido).
   - combinar usa los codigos del combinador del profe: 2 suma, 3 resta, 4 producto.
   - una salida sin usar vale 512 (0 V), no 0: con la etapa de +-5 V, 0 serian -5 V.
+  - adc_in solo tiene los canales 0 y 1 desde el 22.12.2026 (ADC integrado: DIP 15 y DIP 16, 0 a 3.3 V).
   - mas revisiones: rangos de log2n y y_min, conexiones hacia una entrada que no existe o desde una
     salida, y el bloque del usuario con `default_nettype none (un cable mal escrito es un error).
 Solo usa la biblioteca estandar: corre igual en Windows, Linux, la Pi y la CI de GitHub.
@@ -40,7 +41,7 @@ CERO = "10'd512"   # 512 = 0 V en la cadena (con la etapa de +-5 V, 10'd0 serian
 # Cada tipo de bloque: entradas obligatorias, entradas opcionales (si no se conectan valen 512 = 0 V)
 # y la linea de Verilog que lo instancia. Todas las senales de la cadena son de 10 bits (512 = 0 V).
 BIBLIOTECA = {
-    "adc_in":          {"entradas": [], "plantilla": "assign {out} = adc_ch{canal};"},   # canal 0..7
+    "adc_in":          {"entradas": [], "plantilla": "assign {out} = adc_ch{canal};"},   # canal 0 o 1
     "spi_in":          {"entradas": [], "plantilla": "assign {out} = spi_ch{canal};"},   # canal 0..1
     "setpoint_reg":    {"entradas": [], "plantilla": "assign {out} = reg_setpoint;"},
     "generador":       {"entradas": [],
@@ -104,9 +105,9 @@ def _numero(valor, minimo, maximo, error):
     return n
 
 
-def _canal(b, minimo, maximo):
+def _canal(b, minimo, maximo, nota=""):
     return _numero(b.get("canal"), minimo, maximo,
-                   f"El bloque '{b['id']}' ({b['tipo']}) necesita un canal entre {minimo} y {maximo}")
+                   f"El bloque '{b['id']}' ({b['tipo']}) necesita un canal entre {minimo} y {maximo}{nota}")
 
 
 def _modulo_usuario(id_, codigo):
@@ -154,7 +155,7 @@ def generar(config: dict) -> str:
         if tipos.count(tipo) > 1:
             raise ValueError(f"Solo puede haber un {tipo}: {motivo}")
 
-    # 2. canales: salidas 1 o 2 sin repetir, adc_in 0..7, spi_in 0..1
+    # 2. canales: salidas 1 o 2 sin repetir, adc_in 0..1 (el XADC de la CMOD), spi_in 0..1
     canal = {}      # id -> canal
     salidas = {}    # 1 o 2 -> id del bloque que la usa
     for b in bloques:
@@ -164,7 +165,7 @@ def generar(config: dict) -> str:
                 raise ValueError(f"La salida {c} se usa dos veces ('{salidas[c]}' y '{b['id']}')")
             salidas[c] = b["id"]
         elif b["tipo"] == "adc_in":
-            c = _canal(b, 0, 7)
+            c = _canal(b, 0, 1, " (el ADC integrado solo tiene dos entradas: 0 = DIP 15, 1 = DIP 16)")
         elif b["tipo"] == "spi_in":
             c = _canal(b, 0, 1)
         else:
